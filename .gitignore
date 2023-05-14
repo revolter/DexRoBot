@@ -328,7 +328,7 @@ fabfile.cfg
 backup_*
 
 # cache
-cache.sqlite
+http_cache.sqlite
 
 # databases
 dex.sqlite

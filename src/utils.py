@@ -374,10 +374,10 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
 def clear_definitions_cache(query: str) -> str:
     api_url = constants.DEX_DEFINITION_API_URL_FORMAT.format(query)
 
-    cache = requests_cache.core.get_cache()
+    cache = requests_cache.get_cache()
 
-    if cache.has_url(api_url):
-        cache.delete_url(api_url)
+    if cache is not None and cache.contains(url=api_url):
+        cache.delete(urls=[api_url])
 
         return f'Cache successfully deleted for "{query}"'
     else:
