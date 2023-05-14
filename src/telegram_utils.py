@@ -4,19 +4,19 @@ import typing
 import urllib.parse
 
 import telegram.ext
-import telegram.utils.helpers
+import telegram.helpers
 
 import constants
 
 
-def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
+async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
     user = message.from_user
 
     if user is None:
         return False
 
     if user.id != admin_user_id:
-        bot.send_message(message.chat_id, 'You are not allowed to use this command')
+        await bot.send_message(message.chat_id, 'You are not allowed to use this command')
 
         return False
 
@@ -40,26 +40,26 @@ def get_no_results_message(query: str) -> str:
     )
 
 
-def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: int, query: str) -> None:
-    bot.send_message(
+async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: int, query: str) -> None:
+    await bot.send_message(
         chat_id=chat_id,
         text=get_no_results_message(query),
-        parse_mode=telegram.ParseMode.MARKDOWN_V2,
+        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2,
         disable_web_page_preview=True,
         reply_to_message_id=message_id
     )
 
 
-def send_subscription_update_message(bot: telegram.Bot, chat_id: int, text: str) -> None:
-    bot.send_message(
+async def send_subscription_update_message(bot: telegram.Bot, chat_id: int, text: str) -> None:
+    await bot.send_message(
         chat_id=chat_id,
         text=text,
-        parse_mode=telegram.ParseMode.MARKDOWN_V2
+        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
     )
 
 
 def escape_v2_markdown_text(text: str, entity_type: typing.Optional[str] = None) -> str:
-    return telegram.utils.helpers.escape_markdown(
+    return telegram.helpers.escape_markdown(
         text=text,
         version=2,
         entity_type=entity_type

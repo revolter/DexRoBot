@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import argparse
+import asyncio
 import configparser
 import datetime
 import json
@@ -12,13 +13,10 @@ import typing
 import pytz
 import requests_cache
 import telegram.ext
-import telegram.utils.request
 
 import constants
 import custom_logger
 import database
-import queue_bot
-import queue_updater
 import telegram_utils
 import utils
 
@@ -31,11 +29,13 @@ BOT_TOKEN: str
 
 ADMIN_USER_ID: int
 
-updater: queue_updater.QueueUpdater
+application: telegram.ext.Application
+
+worker_semaphore: asyncio.Semaphore
 
 
-def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
-    db_user = database.User.create_or_update_user(
+async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
+    db_user = await database.User.create_or_update_user(
         id=user.id,
         username=user.username,
         bot=bot,
@@ -45,17 +45,17 @@ def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     if db_user is not None:
         prefix = 'New user:'
 
-        bot.send_message(
+        await bot.send_message(
             chat_id=ADMIN_USER_ID,
             text=(
                 f'{telegram_utils.escape_v2_markdown_text(prefix)} '
                 f'{db_user.get_markdown_description()}'
             ),
-            parse_mode=telegram.ParseMode.MARKDOWN_V2
+            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
         )
 
 
-def start_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def start_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.message
 
     if message is None:
@@ -76,32 +76,32 @@ def start_command_handler(update: telegram.Update, context: telegram.ext.Callbac
         pass
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
     if query:
-        bot.send_chat_action(chat_id, telegram.ChatAction.TYPING)
+        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
 
         links_toggle = False
 
-        (definitions, offset) = utils.get_query_definitions(update, query, links_toggle, cli_args, BOT_NAME)
+        (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
         if len(definitions) == 0:
-            telegram_utils.send_no_results_message(bot, chat_id, message_id, query)
+            await telegram_utils.send_no_results_message(bot, chat_id, message_id, query)
         else:
             definition = definitions[offset]
             reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
 
-            bot.send_message(
+            await bot.send_message(
                 chat_id=chat_id,
                 text=definition.html,
                 reply_markup=reply_markup,
-                parse_mode=telegram.ParseMode.HTML,
+                parse_mode=telegram.constants.ParseMode.HTML,
                 disable_web_page_preview=True,
                 reply_to_message_id=message_id
             )
 
             if user is not None:
-                utils.send_subscription_onboarding_message_if_needed(
+                await utils.send_subscription_onboarding_message_if_needed(
                     bot=bot,
                     user=user,
                     chat_id=chat_id
@@ -120,7 +120,7 @@ def start_command_handler(update: telegram.Update, context: telegram.ext.Callbac
         second_phrase_2 = '_cuvânt_"'
         second_phrase_3 = 'în orice alt chat.'
 
-        bot.send_message(
+        await bot.send_message(
             chat_id=chat_id,
             text=(
                 f'{telegram_utils.escape_v2_markdown_text(first_phrase)} {link}{telegram_utils.ESCAPED_FULL_STOP}\n'
@@ -129,11 +129,11 @@ def start_command_handler(update: telegram.Update, context: telegram.ext.Callbac
                 f'{second_phrase_2} {telegram_utils.escape_v2_markdown_text(second_phrase_3)}'
             ),
             reply_markup=reply_markup,
-            parse_mode=telegram.ParseMode.MARKDOWN_V2
+            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
         )
 
 
-def subscribe_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def subscribe_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.message
 
     if message is None:
@@ -147,7 +147,7 @@ def subscribe_command_handler(update: telegram.Update, context: telegram.ext.Cal
     if user is None:
         return
 
-    create_or_update_user(bot, user)
+    await create_or_update_user(bot, user)
 
     db_user: database.User = database.User.get_or_none(database.User.telegram_id == user.id)
 
@@ -160,20 +160,20 @@ def subscribe_command_handler(update: telegram.Update, context: telegram.ext.Cal
 
         subscription_update_message = db_user.get_subscription_update_message()
 
-        telegram_utils.send_subscription_update_message(
+        await telegram_utils.send_subscription_update_message(
             bot=bot,
             chat_id=ADMIN_USER_ID,
             text=subscription_update_message
         )
 
-    utils.send_subscription_accepted_message_if_needed(
+    await utils.send_subscription_accepted_message_if_needed(
         bot=bot,
         user=user,
         chat_id=chat_id
     )
 
 
-def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.message
 
     if message is None:
@@ -183,16 +183,16 @@ def logs_command_handler(update: telegram.Update, context: telegram.ext.Callback
 
     chat_id = message.chat_id
 
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     try:
-        bot.send_document(chat_id, open('errors.log', 'rb'))
-    except telegram.TelegramError:
-        bot.send_message(chat_id, 'Log is empty')
+        await bot.send_document(chat_id, open('errors.log', 'rb'), read_timeout=20, write_timeout=None)
+    except telegram.error.TelegramError:
+        await bot.send_message(chat_id, 'Log is empty')
 
 
-def users_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def users_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.message
 
     if message is None:
@@ -202,22 +202,22 @@ def users_command_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     chat_id = message.chat_id
 
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     args = context.args or []
 
-    bot.send_message(
+    await bot.send_message(
         chat_id=chat_id,
         text=database.User.get_users_table(
             sorted_by_updated_at='updated' in args,
             include_only_subscribed='subscribed' in args
         ),
-        parse_mode=telegram.ParseMode.MARKDOWN_V2
+        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
     )
 
 
-def clear_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def clear_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.message
 
     if message is None:
@@ -227,16 +227,16 @@ def clear_command_handler(update: telegram.Update, context: telegram.ext.Callbac
 
     chat_id = message.chat_id
 
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
+    if not await telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
         return
 
     args = context.args or []
 
     for query in args:
-        bot.send_message(chat_id, utils.clear_definitions_cache(query))
+        await bot.send_message(chat_id, utils.clear_definitions_cache(query))
 
 
-def inline_query_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def inline_query_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     inline_query = update.inline_query
 
     if inline_query is None:
@@ -246,7 +246,7 @@ def inline_query_handler(update: telegram.Update, context: telegram.ext.Callback
 
     user = inline_query.from_user
 
-    create_or_update_user(bot, user)
+    await create_or_update_user(bot, user)
 
     query = None
 
@@ -282,7 +282,7 @@ def inline_query_handler(update: telegram.Update, context: telegram.ext.Callback
 
     links_toggle = False
 
-    (definitions, offset) = utils.get_query_definitions(update, query, links_toggle, cli_args, BOT_NAME)
+    (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
     definitions_count = len(definitions)
 
@@ -293,7 +293,7 @@ def inline_query_handler(update: telegram.Update, context: telegram.ext.Callback
         no_results_text = 'Niciun rezultat'
         no_results_parameter = utils.base64_encode(query) if query is not None else ''
     else:
-        definitions = definitions[:telegram.constants.MAX_INLINE_QUERY_RESULTS]
+        definitions = definitions[:telegram.constants.InlineQueryLimit.RESULTS]
 
     cache_time = int(constants.RESULTS_CACHE_TIME.total_seconds())
 
@@ -303,20 +303,22 @@ def inline_query_handler(update: telegram.Update, context: telegram.ext.Callback
     next_offset = None
 
     if definitions_count > len(definitions):
-        next_offset = str(offset + telegram.constants.MAX_INLINE_QUERY_RESULTS)
+        next_offset = str(offset + telegram.constants.InlineQueryLimit.RESULTS)
 
     definitions_results = list(map(utils.get_inline_query_definition_result, definitions))
 
-    inline_query.answer(
+    await inline_query.answer(
         results=definitions_results,
         cache_time=cache_time,
         next_offset=next_offset,
-        switch_pm_text=no_results_text,
-        switch_pm_parameter=no_results_parameter
+        button=telegram.InlineQueryResultsButton(
+            text=no_results_text,
+            start_parameter=no_results_parameter
+        ) if no_results_text is not None else None
     )
 
 
-def message_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     message = update.effective_message
 
     if message is None:
@@ -330,42 +332,42 @@ def message_handler(update: telegram.Update, context: telegram.ext.CallbackConte
     user = message.from_user
 
     if user is not None:
-        create_or_update_user(bot, user)
+        await create_or_update_user(bot, user)
 
     # Most probably the message was sent via a bot.
     if len(message.entities) > 0:
         return
 
-    bot.send_chat_action(chat_id, telegram.ChatAction.TYPING)
+    await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
 
     links_toggle = False
 
-    (definitions, offset) = utils.get_query_definitions(update, query, links_toggle, cli_args, BOT_NAME)
+    (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
     if len(definitions) == 0:
-        telegram_utils.send_no_results_message(bot, chat_id, message_id, query or '')
+        await telegram_utils.send_no_results_message(bot, chat_id, message_id, query or '')
     else:
         definition = definitions[offset]
         reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
 
-        bot.send_message(
+        await bot.send_message(
             chat_id=chat_id,
             text=definition.html,
             reply_markup=reply_markup,
-            parse_mode=telegram.ParseMode.HTML,
+            parse_mode=telegram.constants.ParseMode.HTML,
             disable_web_page_preview=True,
             reply_to_message_id=message_id
         )
 
     if user is not None:
-        utils.send_subscription_onboarding_message_if_needed(
+        await utils.send_subscription_onboarding_message_if_needed(
             bot=bot,
             user=user,
             chat_id=chat_id
         )
 
 
-def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
     callback_query = update.callback_query
 
     if callback_query is None:
@@ -376,14 +378,14 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
     raw_callback_data = callback_query.data
 
     if not raw_callback_data:
-        callback_query.answer()
+        await callback_query.answer()
 
         return
 
     callback_data = json.loads(raw_callback_data)
 
     if not callback_data:
-        callback_query.answer()
+        await callback_query.answer()
 
         return
 
@@ -401,7 +403,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         inline_message_id = callback_query.inline_message_id
 
         if inline_message_id is None:
-            callback_query.answer()
+            await callback_query.answer()
 
             return
 
@@ -410,7 +412,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         callback_message = callback_query.message
 
         if callback_message is None:
-            callback_query.answer()
+            await callback_query.answer()
 
             return
 
@@ -440,7 +442,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         user = update.effective_user
 
         if user is None:
-            callback_query.answer()
+            await callback_query.answer()
 
             return
 
@@ -453,7 +455,7 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
 
             if is_toggling_links:
                 is_active = db_user.subscription != database.User.Subscription.revoked.value
-                definition = utils.get_word_of_the_day_definition(
+                definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
                     date=wotd_date,
                     links_toggle=links_toggle,
                     cli_args=cli_args,
@@ -462,12 +464,12 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
                 )
                 reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
 
-                bot.edit_message_text(
+                await bot.edit_message_text(
                     text=definition.html,
                     chat_id=chat_id,
                     message_id=message_id,
                     reply_markup=reply_markup,
-                    parse_mode=telegram.ParseMode.HTML,
+                    parse_mode=telegram.constants.ParseMode.HTML,
                     disable_web_page_preview=True
                 )
             else:
@@ -478,11 +480,11 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
 
                 if constants.BUTTON_DATA_IS_SUBSCRIPTION_ONBOARDING_KEY in callback_data:
                     try:
-                        bot.delete_message(
+                        await bot.delete_message(
                             chat_id=chat_id,
                             message_id=message_id
                         )
-                    except telegram.TelegramError:
+                    except telegram.error.TelegramError:
                         pass
                 else:
                     is_active = db_user.subscription != database.User.Subscription.revoked.value
@@ -492,17 +494,17 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
                         with_stop=is_active
                     ))
 
-                    callback_query.edit_message_reply_markup(reply_markup)
+                    await callback_query.edit_message_reply_markup(reply_markup)
 
                 subscription_update_message = db_user.get_subscription_update_message()
 
-                telegram_utils.send_subscription_update_message(
+                await telegram_utils.send_subscription_update_message(
                     bot=bot,
                     chat_id=ADMIN_USER_ID,
                     text=subscription_update_message
                 )
 
-                utils.send_subscription_accepted_message_if_needed(
+                await utils.send_subscription_accepted_message_if_needed(
                     bot=bot,
                     user=user,
                     chat_id=chat_id
@@ -511,31 +513,31 @@ def message_answer_handler(update: telegram.Update, context: telegram.ext.Callba
         query: typing.Optional[str] = callback_data[constants.BUTTON_DATA_QUERY_KEY]
         offset = callback_data[constants.BUTTON_DATA_OFFSET_KEY]
 
-        (definitions, _offset) = utils.get_query_definitions(update, query, links_toggle, cli_args, BOT_NAME)
+        (definitions, _offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
         definition = definitions[offset]
         reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
 
         if is_inline:
-            bot.edit_message_text(
+            await bot.edit_message_text(
                 text=definition.html,
                 inline_message_id=message_id,
                 reply_markup=reply_markup,
-                parse_mode=telegram.ParseMode.HTML,
+                parse_mode=telegram.constants.ParseMode.HTML,
                 disable_web_page_preview=True
             )
         else:
-            bot.edit_message_text(
+            await bot.edit_message_text(
                 text=definition.html,
                 chat_id=chat_id,
                 message_id=message_id,
                 reply_markup=reply_markup,
-                parse_mode=telegram.ParseMode.HTML,
+                parse_mode=telegram.constants.ParseMode.HTML,
                 disable_web_page_preview=True
             )
 
 
-def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> None:
-    definition = utils.get_word_of_the_day_definition(
+async def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> None:
+    definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
         date=None,
         links_toggle=False,
         cli_args=cli_args,
@@ -548,90 +550,125 @@ def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> None:
     for user in users:
         id = user.telegram_id
 
-        telegram_queue_bot.queue_message(
-            chat_id=id,
-            text=definition.html,
-            reply_markup=reply_markup,
-            parse_mode=telegram.ParseMode.HTML,
-            disable_web_page_preview=True,
-            disable_notification=True
-        )
+        try:
+            await context.bot.send_message(
+                chat_id=id,
+                text=definition.html,
+                reply_markup=reply_markup,
+                parse_mode=telegram.constants.ParseMode.HTML,
+                disable_web_page_preview=True,
+                disable_notification=True
+            )
+        except telegram.error.Forbidden:
+            try:
+                await mark_user_as_blocked(context.bot, id)
+            except Exception:
+                pass
+        except Exception:
+            pass
 
         url = definition.image_url
 
         if url is not None:
             caption = f'© imagine {definition.image_author}'
 
-            if url.endswith('gif'):
-                telegram_queue_bot.queue_animation(
-                    chat_id=id,
-                    animation=url,
-                    caption=caption,
-                    disable_notification=True
-                )
-            else:
-                telegram_queue_bot.queue_photo(
-                    chat_id=id,
-                    photo=url,
-                    caption=caption,
-                    disable_notification=True
-                )
+            try:
+                if url.endswith('gif'):
+                    await context.bot.send_animation(
+                        chat_id=id,
+                        animation=url,
+                        caption=caption,
+                        disable_notification=True,
+                        read_timeout=20,
+                        write_timeout=None
+                    )
+                else:
+                    await context.bot.send_photo(
+                        chat_id=id,
+                        photo=url,
+                        caption=caption,
+                        disable_notification=True,
+                        read_timeout=20,
+                        write_timeout=None
+                    )
+            except telegram.error.Forbidden:
+                try:
+                    await mark_user_as_blocked(context.bot, id)
+                except Exception:
+                    pass
+            except Exception:
+                pass
 
     sent_messages = len(users)
 
-    telegram_queue_bot.queue_message(
-        chat_id=ADMIN_USER_ID,
-        text=f'''Sent {sent_messages} word of the day message{'s' if sent_messages > 1 else ''}'''
-    )
+    try:
+        await context.bot.send_message(
+            chat_id=ADMIN_USER_ID,
+            text=f'''Sent {sent_messages} word of the day message{'s' if sent_messages > 1 else ''}'''
+        )
+    except Exception:
+        pass
 
 
-def error_handler(update: object, context: telegram.ext.CallbackContext) -> None:
+async def error_handler(update: object, context: telegram.ext.CallbackContext) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
 
-def queued_message_error_handler(chat_id: int, exception: Exception) -> None:
-    try:
-        raise exception
-    except telegram.error.Unauthorized:
-        db_user: database.User = database.User.get_or_none(database.User.telegram_id == chat_id)
-        blocked_status = database.User.Subscription.blocked.value
+async def mark_user_as_blocked(bot: telegram.Bot, chat_id: int) -> None:
+    db_user: database.User = database.User.get_or_none(database.User.telegram_id == chat_id)
+    blocked_status = database.User.Subscription.blocked.value
 
-        if db_user is not None and db_user.subscription != blocked_status:
-            db_user.subscription = blocked_status
-            db_user.save()
+    if db_user is not None and db_user.subscription != blocked_status:
+        db_user.subscription = blocked_status
+        db_user.save()
 
-            subscription_update_message = db_user.get_subscription_update_message()
+        subscription_update_message = db_user.get_subscription_update_message()
 
-            telegram_utils.send_subscription_update_message(
-                bot=telegram_queue_bot,
-                chat_id=ADMIN_USER_ID,
-                text=subscription_update_message
-            )
+        await telegram_utils.send_subscription_update_message(
+            bot=bot,
+            chat_id=ADMIN_USER_ID,
+            text=subscription_update_message
+        )
+
+
+def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]:
+    async def limited_callback(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+        async with worker_semaphore:
+            await callback(update, context)
+
+    return limited_callback
+
+
+async def post_init(application: telegram.ext.Application) -> None:
+    global worker_semaphore
+    worker_semaphore = asyncio.Semaphore(4)
+
+    logger.info('Bot started. Press Ctrl-C to stop.')
+
+    await application.bot.send_message(ADMIN_USER_ID, 'Bot has started')
 
 
 def main() -> None:
-    dispatcher = updater.dispatcher
+    application.add_handler(telegram.ext.CommandHandler('start', start_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('subscribe', subscribe_command_handler))
 
-    dispatcher.add_handler(telegram.ext.CommandHandler('start', start_command_handler, pass_args=True))
-    dispatcher.add_handler(telegram.ext.CommandHandler('subscribe', subscribe_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('clear', clear_command_handler))
 
-    dispatcher.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
-    dispatcher.add_handler(telegram.ext.CommandHandler('users', users_command_handler, pass_args=True))
-    dispatcher.add_handler(telegram.ext.CommandHandler('clear', clear_command_handler, pass_args=True))
+    application.add_handler(telegram.ext.InlineQueryHandler(with_worker_limit(inline_query_handler), block=False))
 
-    dispatcher.add_handler(telegram.ext.InlineQueryHandler(inline_query_handler, run_async=True))
-
-    dispatcher.add_handler(telegram.ext.MessageHandler(telegram.ext.Filters.text, message_handler, run_async=True))
-    dispatcher.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, run_async=True))
+    application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT, with_worker_limit(message_handler), block=False))
+    application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
 
     if cli_args.debug:
         logger.info('Started polling')
 
-        updater.start_polling()
+        application.run_polling()
     else:
-        dispatcher.add_error_handler(error_handler)
+        application.add_error_handler(error_handler)
 
         if cli_args.server and not cli_args.polling:
             logger.info('Started webhook')
@@ -644,7 +681,7 @@ def main() -> None:
                 cert = webhook['Cert']
                 url = webhook['Url'] + BOT_TOKEN
 
-                updater.start_webhook(
+                application.run_webhook(
                     listen='0.0.0.0',
                     port=port,
                     url_path=BOT_TOKEN,
@@ -659,12 +696,7 @@ def main() -> None:
         else:
             logger.info('Started polling')
 
-            updater.start_polling()
-
-    logger.info('Bot started. Press Ctrl-C to stop.')
-
-    updater.bot.send_message(ADMIN_USER_ID, 'Bot has started')
-    updater.idle()
+            application.run_polling()
 
 
 if __name__ == '__main__':
@@ -705,22 +737,24 @@ if __name__ == '__main__':
 
         sys.exit(2)
 
-    request = telegram.utils.request.Request(con_pool_size=8)
-    telegram_queue_bot = queue_bot.QueueBot(
-        token=BOT_TOKEN,
-        request=request,
-        exception_handler=queued_message_error_handler
+    application = (
+        telegram.ext.Application.builder()
+        .token(BOT_TOKEN)
+        .connection_pool_size(8)
+        .rate_limiter(telegram.ext.AIORateLimiter())
+        .post_init(post_init)
+        .build()
     )
-    updater = queue_updater.QueueUpdater(
-        bot=telegram_queue_bot,
-        use_context=True
-    )
-    job_queue = updater.job_queue
+    job_queue = application.job_queue
 
     requests_cache.install_cache(expire_after=constants.RESULTS_CACHE_TIME)
 
     if cli_args.query or cli_args.fragment:
-        dummy_inline_query = telegram.InlineQuery(
+        class DummyInlineQuery(telegram.InlineQuery):
+            async def answer(self, *args, **kwargs):
+                return True
+
+        dummy_inline_query = DummyInlineQuery(
             id='0',
             from_user=telegram.User(
                 id=0,
@@ -731,14 +765,11 @@ if __name__ == '__main__':
             offset=''
         )
 
-        setattr(dummy_inline_query, 'answer', (lambda *args, **kwargs: True))
+        dummy_update = telegram.Update(0, inline_query=dummy_inline_query)
 
-        dummy_update = telegram.Update(0)
-        dummy_update.inline_query = dummy_inline_query
+        dummy_context = telegram.ext.CallbackContext(application)
 
-        dummy_context = telegram.ext.CallbackContext(updater.dispatcher)
-
-        inline_query_handler(dummy_update, dummy_context)
+        asyncio.run(inline_query_handler(dummy_update, dummy_context))
     else:
         timezone = pytz.timezone('Europe/Bucharest')
         time = datetime.time(
