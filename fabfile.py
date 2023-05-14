@@ -69,7 +69,6 @@ GlobalConfig.load()
 @fabric.task
 def configure(connection: fabric.Connection) -> None:
     connection.user = GlobalConfig.user
-    connection.inline_ssh_env = True
     connection.connect_kwargs.key_filename = GlobalConfig.key_filename
 
 

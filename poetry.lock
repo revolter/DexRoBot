@@ -214,20 +214,18 @@ test = ["pytest (>=6)"]
 
 [[package]]
 name = "fabric"
-version = "2.7.1"
+version = "3.0.1"
 description = "High level SSH command execution"
 category = "dev"
 optional = false
 python-versions = "*"
 
 [package.dependencies]
-invoke = ">=1.3,<2.0"
+invoke = ">=2.0"
 paramiko = ">=2.4"
-pathlib2 = "*"
 
 [package.extras]
-pytest = ["mock (>=2.0.0,<3.0)", "pytest (>=3.2.5,<4.0)"]
-testing = ["mock (>=2.0.0,<3.0)"]
+pytest = ["pytest (>=7)"]
 
 [[package]]
 name = "idna"
@@ -295,11 +293,11 @@ twine = ">=1.15"
 
 [[package]]
 name = "invoke"
-version = "1.7.3"
+version = "2.0.1"
 description = "Pythonic task execution"
 category = "dev"
 optional = false
-python-versions = "*"
+python-versions = ">=3.6"
 
 [[package]]
 name = "jaraco.classes"
@@ -449,17 +447,6 @@ all = ["pyasn1 (>=0.1.7)", "pynacl (>=1.0.1)", "bcrypt (>=3.1.3)", "invoke (>=1.
 ed25519 = ["pynacl (>=1.0.1)", "bcrypt (>=3.1.3)"]
 gssapi = ["pyasn1 (>=0.1.7)", "gssapi (>=1.4.1)", "pywin32 (>=2.1.8)"]
 invoke = ["invoke (>=1.3)"]
-
-[[package]]
-name = "pathlib2"
-version = "2.3.7.post1"
-description = "Object-oriented filesystem paths"
-category = "dev"
-optional = false
-python-versions = "*"
-
-[package.dependencies]
-six = "*"
 
 [[package]]
 name = "peewee"
@@ -976,7 +963,7 @@ testing = ["pytest (>=6)", "pytest-checkdocs (>=2.4)", "flake8 (<5)", "pytest-co
 [metadata]
 lock-version = "1.1"
 python-versions = "^3.8"
-content-hash = "53a94c4b1bb06135109565865a14115558bc245d6979c91b4cecb6960022e7bd"
+content-hash = "48df5672da40c255a663b9a2fce4cd5f19b2bc772716da78b489239b4ff26433"
 
 [metadata.files]
 alabaster = []
@@ -1015,7 +1002,6 @@ mypy = []
 mypy-extensions = []
 packaging = []
 paramiko = []
-pathlib2 = []
 peewee = []
 peewee-migrate = []
 pkginfo = []
