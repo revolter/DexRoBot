@@ -305,7 +305,7 @@ invoke = ["invoke (>=1.3)"]
 
 [[package]]
 name = "peewee"
-version = "3.14.0"
+version = "3.16.2"
 description = "a little orm"
 category = "main"
 optional = false
