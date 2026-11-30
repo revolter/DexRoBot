@@ -6,9 +6,7 @@ import configparser
 import datetime
 import json
 import logging
-import os
 import sys
-import threading
 import typing
 
 import pytz
@@ -34,11 +32,6 @@ BOT_TOKEN: str
 ADMIN_USER_ID: int
 
 updater: queue_updater.QueueUpdater
-
-
-def stop_and_restart() -> None:
-    updater.stop()
-    os.execl(sys.executable, sys.executable, *sys.argv)
 
 
 def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
@@ -178,22 +171,6 @@ def subscribe_command_handler(update: telegram.Update, context: telegram.ext.Cal
         user=user,
         chat_id=chat_id
     )
-
-
-def restart_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
-    message = update.message
-
-    if message is None:
-        return
-
-    bot = context.bot
-
-    if not telegram_utils.check_admin(bot, message, ADMIN_USER_ID):
-        return
-
-    bot.send_message(message.chat_id, 'Restarting...')
-
-    threading.Thread(target=stop_and_restart).start()
 
 
 def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
@@ -640,7 +617,6 @@ def main() -> None:
     dispatcher.add_handler(telegram.ext.CommandHandler('start', start_command_handler, pass_args=True))
     dispatcher.add_handler(telegram.ext.CommandHandler('subscribe', subscribe_command_handler))
 
-    dispatcher.add_handler(telegram.ext.CommandHandler('restart', restart_command_handler))
     dispatcher.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
     dispatcher.add_handler(telegram.ext.CommandHandler('users', users_command_handler, pass_args=True))
     dispatcher.add_handler(telegram.ext.CommandHandler('clear', clear_command_handler, pass_args=True))
@@ -687,7 +663,7 @@ def main() -> None:
 
     logger.info('Bot started. Press Ctrl-C to stop.')
 
-    updater.bot.send_message(ADMIN_USER_ID, 'Bot has been restarted')
+    updater.bot.send_message(ADMIN_USER_ID, 'Bot has started')
     updater.idle()
 
 
