@@ -243,7 +243,7 @@ def get_inline_query_definition_result(definition: complete_definition.CompleteD
         input_message_content=telegram.InputTextMessageContent(
             message_text=definition.html,
             parse_mode=telegram.constants.ParseMode.HTML,
-            disable_web_page_preview=True
+            link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
         )
     )
 

@@ -96,7 +96,7 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
                 text=definition.html,
                 reply_markup=reply_markup,
                 parse_mode=telegram.constants.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
                 reply_to_message_id=message_id
             )
 
@@ -355,7 +355,7 @@ async def message_handler(update: telegram.Update, context: telegram.ext.Callbac
             text=definition.html,
             reply_markup=reply_markup,
             parse_mode=telegram.constants.ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
             reply_to_message_id=message_id
         )
 
@@ -470,7 +470,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
                     message_id=message_id,
                     reply_markup=reply_markup,
                     parse_mode=telegram.constants.ParseMode.HTML,
-                    disable_web_page_preview=True
+                    link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
                 )
             else:
                 subscription = database.User.Subscription(state)
@@ -523,7 +523,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
                 inline_message_id=message_id,
                 reply_markup=reply_markup,
                 parse_mode=telegram.constants.ParseMode.HTML,
-                disable_web_page_preview=True
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
             )
         else:
             await bot.edit_message_text(
@@ -532,7 +532,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
                 message_id=message_id,
                 reply_markup=reply_markup,
                 parse_mode=telegram.constants.ParseMode.HTML,
-                disable_web_page_preview=True
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
             )
 
 
@@ -556,7 +556,7 @@ async def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> 
                 text=definition.html,
                 reply_markup=reply_markup,
                 parse_mode=telegram.constants.ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
                 disable_notification=True
             )
         except telegram.error.Forbidden:

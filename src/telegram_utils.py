@@ -45,7 +45,7 @@ async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: i
         chat_id=chat_id,
         text=get_no_results_message(query),
         parse_mode=telegram.constants.ParseMode.MARKDOWN_V2,
-        disable_web_page_preview=True,
+        link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
         reply_to_message_id=message_id
     )
 
