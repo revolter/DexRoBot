@@ -659,7 +659,7 @@ def main() -> None:
         else:
             logger.info('Started polling')
 
-            updater.start_polling(timeout=0.01)
+            updater.start_polling()
 
     logger.info('Bot started. Press Ctrl-C to stop.')
 
