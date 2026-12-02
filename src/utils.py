@@ -26,6 +26,9 @@ import parsed_definition
 
 logger = logging.getLogger(__name__)
 
+# Telegram Bot API checks the UTF-8 payload before parsing HTML entities.
+MAX_LINKED_HTML_BYTES = 1 << 15
+
 
 def get_raw_response(api_url: str) -> typing.Dict[str, typing.Any]:
     api_request = requests.get(api_url)
@@ -138,6 +141,9 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], url: str
 
     definition_title: str
     definition_html_text = prefix
+    fixed_html = (prefix + constants.ELLIPSIS +
+                  constants.DEFINITION_AND_FOOTER_SEPARATOR + footer + suffix)
+    linked_html_bytes = len(fixed_html.encode('utf-8')) if links_toggle else 0
     elements: collections.Iterator
 
     replace_superscripts(
@@ -183,6 +189,15 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], url: str
             html_text = lxml.html.tostring(element).decode()
 
             definition_title += text_content
+
+        if links_toggle:
+            chunk = (html_text or '') + (extra_text_content or '')
+            linked_html_bytes += len(chunk.encode('utf-8'))
+
+            if linked_html_bytes > MAX_LINKED_HTML_BYTES:
+                definition_html_text += constants.ELLIPSIS
+
+                break
 
         if text_content:
             if len(definition_text_content) + len(text_content) + len(suffix) > message_limit:
