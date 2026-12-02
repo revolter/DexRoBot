@@ -390,3 +390,6 @@ http_cache.sqlite
 
 # databases
 dex.sqlite
+
+# PyCharm
+.idea/misc.xml
