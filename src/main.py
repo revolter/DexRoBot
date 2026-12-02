@@ -161,7 +161,7 @@ def subscribe_command_handler(update: telegram.Update, context: telegram.ext.Cal
         subscription_update_message = db_user.get_subscription_update_message()
 
         telegram_utils.send_subscription_update_message(
-            bot=telegram_queue_bot,
+            bot=bot,
             chat_id=ADMIN_USER_ID,
             text=subscription_update_message
         )
