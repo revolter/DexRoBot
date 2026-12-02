@@ -55,7 +55,7 @@ async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
         )
 
 
-async def start_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -133,7 +133,7 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
         )
 
 
-async def subscribe_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def subscribe_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -173,7 +173,7 @@ async def subscribe_command_handler(update: telegram.Update, context: telegram.e
     )
 
 
-async def logs_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def logs_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -192,7 +192,7 @@ async def logs_command_handler(update: telegram.Update, context: telegram.ext.Ca
         await bot.send_message(chat_id, 'Log is empty')
 
 
-async def users_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def users_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -217,7 +217,7 @@ async def users_command_handler(update: telegram.Update, context: telegram.ext.C
     )
 
 
-async def clear_command_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def clear_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message
 
     if message is None:
@@ -236,7 +236,7 @@ async def clear_command_handler(update: telegram.Update, context: telegram.ext.C
         await bot.send_message(chat_id, utils.clear_definitions_cache(query))
 
 
-async def inline_query_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def inline_query_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     inline_query = update.inline_query
 
     if inline_query is None:
@@ -318,7 +318,7 @@ async def inline_query_handler(update: telegram.Update, context: telegram.ext.Ca
     )
 
 
-async def message_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
 
     if message is None:
@@ -367,7 +367,7 @@ async def message_handler(update: telegram.Update, context: telegram.ext.Callbac
         )
 
 
-async def message_answer_handler(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+async def message_answer_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     callback_query = update.callback_query
 
     if callback_query is None:
@@ -392,7 +392,8 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     is_inline = callback_query.inline_message_id is not None
     chat_id = 0
 
-    message_id: typing.Union[str, int]
+    message_id = 0
+    inline_message_id: typing.Optional[str] = None
 
     wotd_date: typing.Optional[str] = None
 
@@ -407,7 +408,6 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
 
             return
 
-        message_id = inline_message_id
     else:
         callback_message = callback_query.message
 
@@ -520,7 +520,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
         if is_inline:
             await bot.edit_message_text(
                 text=definition.html,
-                inline_message_id=message_id,
+                inline_message_id=inline_message_id,
                 reply_markup=reply_markup,
                 parse_mode=telegram.constants.ParseMode.HTML,
                 link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
@@ -536,7 +536,7 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
             )
 
 
-async def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> None:
+async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
         date=None,
         links_toggle=False,
@@ -610,7 +610,7 @@ async def word_of_the_day_job_handler(context: telegram.ext.CallbackContext) -> 
         pass
 
 
-async def error_handler(update: object, context: telegram.ext.CallbackContext) -> None:
+async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
@@ -633,8 +633,8 @@ async def mark_user_as_blocked(bot: telegram.Bot, chat_id: int) -> None:
         )
 
 
-def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.CallbackContext], typing.Awaitable[None]]:
-    async def limited_callback(update: telegram.Update, context: telegram.ext.CallbackContext) -> None:
+def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
+    async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
         async with worker_semaphore:
             await callback(update, context)
 
