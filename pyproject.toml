@@ -10,7 +10,7 @@ python = "^3.9"
 lxml = "*"
 peewee = "*"
 peewee-migrate = "*"
-python-telegram-bot = "*"
+python-telegram-bot = {extras = ["job-queue", "rate-limiter", "webhooks"], version = "*"}
 regex = "*"
 requests = "*"
 requests-cache = "*"

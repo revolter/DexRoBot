@@ -58,7 +58,7 @@ def create_footer(raw_definition: typing.Dict[str, typing.Any], definition_url: 
 
 
 def get_message_limit(footer: str) -> int:
-    message_limit = telegram.constants.MAX_MESSAGE_LENGTH
+    message_limit = telegram.constants.MessageLimit.MAX_TEXT_LENGTH
 
     message_limit -= len(constants.DEFINITION_AND_FOOTER_SEPARATOR)
     message_limit -= len(footer)
@@ -236,14 +236,14 @@ def get_inline_query_definition_result(definition: complete_definition.CompleteD
     return telegram.InlineQueryResultArticle(
         id=str(uuid.uuid4()),
         title=definition.title,
-        thumb_url=constants.DEX_THUMBNAIL_URL,
+        thumbnail_url=constants.DEX_THUMBNAIL_URL,
         url=definition.url,
         hide_url=True,
         reply_markup=reply_markup,
         input_message_content=telegram.InputTextMessageContent(
             message_text=definition.html,
-            parse_mode=telegram.ParseMode.HTML,
-            disable_web_page_preview=True
+            parse_mode=telegram.constants.ParseMode.HTML,
+            link_preview_options=telegram.LinkPreviewOptions(is_disabled=True)
         )
     )
 
@@ -470,7 +470,7 @@ def get_definition_inline_keyboard_buttons(query: typing.Optional[str], definiti
     return buttons
 
 
-def send_subscription_onboarding_message_if_needed(bot: telegram.Bot, user: telegram.User, chat_id: int) -> None:
+async def send_subscription_onboarding_message_if_needed(bot: telegram.Bot, user: telegram.User, chat_id: int) -> None:
     db_user = database.User.get_or_none(database.User.telegram_id == user.id)
 
     if db_user is None:
@@ -481,14 +481,14 @@ def send_subscription_onboarding_message_if_needed(bot: telegram.Bot, user: tele
 
     reply_markup = telegram.InlineKeyboardMarkup(get_subscription_onboarding_inline_keyboard_buttons())
 
-    bot.send_message(
+    await bot.send_message(
         chat_id=chat_id,
         text='Vrei să primești cuvântul zilei?',
         reply_markup=reply_markup
     )
 
 
-def send_subscription_accepted_message_if_needed(bot: telegram.Bot, user: telegram.User, chat_id: int) -> None:
+async def send_subscription_accepted_message_if_needed(bot: telegram.Bot, user: telegram.User, chat_id: int) -> None:
     db_user = database.User.get_or_none(database.User.telegram_id == user.id)
 
     if db_user is None:
@@ -497,7 +497,7 @@ def send_subscription_accepted_message_if_needed(bot: telegram.Bot, user: telegr
     if db_user.subscription != database.User.Subscription.accepted.value:
         return
 
-    bot.send_message(
+    await bot.send_message(
         chat_id=chat_id,
         text='Te-ai abonat să primești cuvântul zilei!',
     )

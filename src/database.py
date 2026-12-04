@@ -107,7 +107,7 @@ class User(BaseModel):
         )
 
     @classmethod
-    def create_or_update_user(cls, id: int, username: typing.Optional[str], bot: telegram.Bot, admin_id: int) -> typing.Optional[User]:
+    async def create_or_update_user(cls, id: int, username: typing.Optional[str], bot: telegram.Bot, admin_id: int) -> typing.Optional[User]:
         try:
             db_user: User
             is_created: bool
@@ -123,7 +123,7 @@ class User(BaseModel):
 
                 subscription_update_message = db_user.get_subscription_update_message()
 
-                telegram_utils.send_subscription_update_message(
+                await telegram_utils.send_subscription_update_message(
                     bot=bot,
                     chat_id=admin_id,
                     text=subscription_update_message
