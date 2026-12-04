@@ -373,7 +373,11 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
-    await handle_button_press(update, context, callback_query)
+    try:
+        await handle_button_press(update, context, callback_query)
+    except telegram.error.BadRequest as error:
+        if 'message is not modified' not in error.message.lower():
+            raise
 
 
 async def handle_button_press(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
