@@ -373,6 +373,10 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     if callback_query is None:
         return
 
+    await handle_button_press(update, context, callback_query)
+
+
+async def handle_button_press(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
     bot = context.bot
 
     raw_callback_data = callback_query.data
