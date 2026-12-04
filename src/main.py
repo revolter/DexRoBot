@@ -378,6 +378,8 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     except telegram.error.BadRequest as error:
         if 'message is not modified' not in error.message.lower():
             raise
+    finally:
+        await callback_query.answer()
 
 
 async def handle_button_press(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
@@ -386,15 +388,11 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
     raw_callback_data = callback_query.data
 
     if not raw_callback_data:
-        await callback_query.answer()
-
         return
 
     callback_data = json.loads(raw_callback_data)
 
     if not callback_data:
-        await callback_query.answer()
-
         return
 
     is_inline = callback_query.inline_message_id is not None
@@ -412,16 +410,12 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
         inline_message_id = callback_query.inline_message_id
 
         if inline_message_id is None:
-            await callback_query.answer()
-
             return
 
     else:
         callback_message = callback_query.message
 
         if callback_message is None:
-            await callback_query.answer()
-
             return
 
         chat_id = callback_message.chat_id
@@ -450,8 +444,6 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
         user = update.effective_user
 
         if user is None:
-            await callback_query.answer()
-
             return
 
         user_id = user.id
