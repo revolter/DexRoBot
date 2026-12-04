@@ -264,7 +264,7 @@ def get_query_definitions(update: telegram.Update, query: typing.Optional[str], 
 
         raw_definitions = raw_response['definitions']
 
-        url = api_url[:- len(constants.DEX_API_JSON_PATH)]
+        url = constants.DEX_DEFINITION_URL
 
     definitions_count = len(raw_definitions)
 
