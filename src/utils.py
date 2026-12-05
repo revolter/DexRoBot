@@ -13,7 +13,6 @@ import uuid
 
 import lxml.etree
 import lxml.html.builder
-import regex
 import requests
 import requests_cache
 import telegram
@@ -121,13 +120,9 @@ def clean_html_element(element: lxml.html.HtmlElement) -> None:
     element.attrib.clear()
 
 
-def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], url: str, links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, prefix='', suffix='') -> parsed_definition.ParsedDefinition:
+def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definition_url: str, links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, prefix='', suffix='') -> parsed_definition.ParsedDefinition:
     definition_index = raw_definition.get('index', 'N/A')
 
-    definition_url = create_definition_url(
-        raw_definition=raw_definition,
-        url=url
-    )
     footer = create_footer(
         raw_definition=raw_definition,
         definition_url=definition_url
@@ -297,9 +292,13 @@ def get_query_definitions(update: telegram.Update, query: typing.Optional[str], 
             raw_definitions = raw_definitions[offset + 1:]
 
     for raw_definition in raw_definitions:
+        definition_url = create_definition_url(
+            raw_definition=raw_definition,
+            url=url
+        )
         parsed_definition_data = get_parsed_definition(
             raw_definition=raw_definition,
-            url=url,
+            definition_url=definition_url,
             links_toggle=links_toggle,
             cli_args=cli_args,
             bot_name=bot_name
@@ -339,17 +338,13 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
 
     day = f'{raw_day:0>2}'
 
-    url = regex.sub(
-        pattern=constants.DEX_API_SUFFIX_REGEX,
-        repl='',
-        string=api_url
-    )
+    definition_url = constants.DEX_WORD_OF_THE_DAY_URL_FORMAT.format(f'{year}/{month}/{day}')
     prefix = f'<b>Cuvântul zilei {day}.{month}.{year}:</b>\n\n'
     suffix = f'\n\n<b>Cheia alegerii:</b> {reason}'
 
     parsed_definition_data = get_parsed_definition(
         raw_definition=raw_definition,
-        url=url,
+        definition_url=definition_url,
         links_toggle=links_toggle,
         cli_args=cli_args,
         bot_name=bot_name,

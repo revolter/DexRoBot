@@ -14,10 +14,10 @@ EPOCH_DATE = datetime.datetime(1970, 1, 1)
 DEX_BASE_URL = 'https://dexonline.ro'
 
 DEX_API_JSON_PATH = '/json'
-DEX_API_SUFFIX_REGEX = regex.compile(fr'{DEX_API_JSON_PATH}(\?t=\d+)?')
 
 DEX_DEFINITION_URL = f'{DEX_BASE_URL}/definitie'
 DEX_DEFINITION_API_URL_FORMAT = f'{DEX_DEFINITION_URL}/{{}}{DEX_API_JSON_PATH}'
+DEX_WORD_OF_THE_DAY_URL_FORMAT = f'{DEX_BASE_URL}/cuvantul-zilei/{{}}'
 DEX_TODAY_WORD_OF_THE_DAY_URL_FORMAT = f'{DEX_BASE_URL}/cuvantul-zilei{DEX_API_JSON_PATH}?t={{}}'
 DEX_SPECIFIC_WORD_OF_THE_DAY_URL_FORMAT = f'{DEX_BASE_URL}/cuvantul-zilei/{{}}{DEX_API_JSON_PATH}'
 DEX_SEARCH_URL_FORMAT = f'{DEX_BASE_URL}/text/{{}}'
