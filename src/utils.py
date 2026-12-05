@@ -13,7 +13,6 @@ import uuid
 
 import lxml.etree
 import lxml.html.builder
-import regex
 import requests
 import requests_cache
 import telegram
@@ -339,15 +338,7 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
 
     day = f'{raw_day:0>2}'
 
-    url = regex.sub(
-        pattern=constants.DEX_API_SUFFIX_REGEX,
-        repl='',
-        string=api_url
-    )
-    definition_url = create_definition_url(
-        raw_definition=raw_definition,
-        url=url
-    )
+    definition_url = constants.DEX_WORD_OF_THE_DAY_URL_FORMAT.format(f'{year}/{month}/{day}')
     prefix = f'<b>Cuvântul zilei {day}.{month}.{year}:</b>\n\n'
     suffix = f'\n\n<b>Cheia alegerii:</b> {reason}'
 
