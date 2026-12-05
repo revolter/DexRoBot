@@ -893,6 +893,18 @@ optional = false
 python-versions = "*"
 
 [[package]]
+name = "tenacity"
+version = "9.1.2"
+description = "Retry code until it succeeds"
+category = "main"
+optional = false
+python-versions = ">=3.9"
+
+[package.extras]
+doc = ["reno", "sphinx"]
+test = ["pytest", "tornado (>=4.5)", "typeguard"]
+
+[[package]]
 name = "tomli"
 version = "2.0.1"
 description = "A lil' TOML parser"
@@ -1034,7 +1046,7 @@ testing = ["pytest (>=6)", "pytest-checkdocs (>=2.4)", "flake8 (<5)", "pytest-co
 [metadata]
 lock-version = "1.1"
 python-versions = "^3.9"
-content-hash = "dc4802529e676b472a8665d1e1f40da39e2a46edffe7c9964c7eb5ee9471466c"
+content-hash = "ec336da48e30ef9b6d9511100aee1bda2389092d2a76a81f842874b65f4313a3"
 
 [metadata.files]
 aiolimiter = []
@@ -1108,6 +1120,7 @@ sphinxcontrib-jsmath = []
 sphinxcontrib-qthelp = []
 sphinxcontrib-serializinghtml = []
 tabulate = []
+tenacity = []
 tomli = []
 tornado = []
 tqdm = []

@@ -14,6 +14,7 @@ python-telegram-bot = {extras = ["job-queue", "rate-limiter", "webhooks"], versi
 regex = "*"
 requests = "*"
 requests-cache = "*"
+tenacity = "*"
 
 [tool.poetry.dev-dependencies]
 fabric = "*"
