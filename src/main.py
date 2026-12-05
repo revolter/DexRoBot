@@ -13,6 +13,7 @@ import typing
 import pytz
 import requests_cache
 import telegram.ext
+import tenacity
 
 import constants
 import custom_logger
@@ -542,13 +543,33 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
     if job is not None and isinstance(job.data, datetime.date):
         date = job.data.strftime('%Y/%m/%d')
 
-    definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
-        date=date,
-        links_toggle=False,
-        cli_args=cli_args,
-        bot_name=BOT_NAME,
-        with_stop=True
-    )
+    retry_time_unit = 0.125 if cli_args.debug else 60
+
+    try:
+        async for attempt in tenacity.AsyncRetrying(
+            wait=tenacity.wait_exponential(multiplier=retry_time_unit, max=60 * retry_time_unit),
+            stop=tenacity.stop_after_delay(4 * 60 * retry_time_unit),
+            before_sleep=tenacity.before_sleep_log(logger, logging.ERROR),
+            reraise=True
+        ):
+            with attempt:
+                definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
+                    date=date,
+                    links_toggle=False,
+                    cli_args=cli_args,
+                    bot_name=BOT_NAME,
+                    with_stop=True
+                )
+    except Exception as error:
+        logger.exception(f'Failed to fetch the word of the day: {error}')
+
+        await context.bot.send_message(
+            chat_id=ADMIN_USER_ID,
+            text='Failed to fetch the word of the day'
+        )
+
+        return
+
     reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
     users = database.User.select().where(database.User.subscription == database.User.Subscription.accepted.value)
 
