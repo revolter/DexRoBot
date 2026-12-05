@@ -66,6 +66,13 @@ def get_message_limit(footer: str) -> int:
     return message_limit
 
 
+def get_links_limit(footer: str, prefix: str, suffix: str) -> int:
+    root = lxml.html.fragment_fromstring(f'{prefix}{footer}{suffix}', create_parent=True)
+    other_entities_count = len(root.xpath('.//*'))
+
+    return constants.MESSAGE_ENTITIES_LIMIT - other_entities_count
+
+
 def get_html(raw_definition: typing.Dict[str, typing.Any]) -> lxml.html.HtmlElement:
     html_rep = raw_definition['htmlRep']
     fragments = lxml.html.fragments_fromstring(html_rep)
@@ -129,6 +136,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
     )
 
     message_limit = get_message_limit(footer)
+    links_limit = get_links_limit(footer, prefix, suffix)
     root = get_html(raw_definition)
 
     definition_title: str
@@ -152,6 +160,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
         elements = root.iterchildren()
 
     definition_text_content = ''
+    links_count = 0
 
     for element in elements:
         text_content = None
@@ -180,13 +189,19 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_title += text_content
 
         if text_content:
-            if len(definition_text_content) + len(text_content) + len(suffix) > message_limit:
+            is_over_message_limit = len(definition_text_content) + len(text_content) + len(suffix) > message_limit
+            is_over_links_limit = links_toggle and links_count >= links_limit
+
+            if is_over_message_limit or is_over_links_limit:
                 definition_html_text += constants.ELLIPSIS
 
                 break
             else:
                 definition_html_text += html_text
                 definition_text_content += text_content
+
+                if links_toggle:
+                    links_count += 1
 
         if extra_text_content:
             definition_html_text += extra_text_content
