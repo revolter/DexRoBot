@@ -537,8 +537,14 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
 
 
 async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    date: typing.Optional[str] = None
+    job = context.job
+
+    if job is not None and isinstance(job.data, datetime.date):
+        date = job.data.strftime('%Y/%m/%d')
+
     definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
-        date=None,
+        date=date,
         links_toggle=False,
         cli_args=cli_args,
         bot_name=BOT_NAME,
@@ -707,6 +713,7 @@ if __name__ == '__main__':
     parser.add_argument('-q', '--query')
     parser.add_argument('-i', '--index', type=int)
     parser.add_argument('-f', '--fragment')
+    parser.add_argument('-w', '--word-of-the-day', nargs='?', const=True, type=datetime.date.fromisoformat, metavar='DATE')
 
     parser.add_argument('-p', '--polling', action='store_true')
     parser.add_argument('-s', '--server', action='store_true')
@@ -784,5 +791,17 @@ if __name__ == '__main__':
             callback=word_of_the_day_job_handler,
             time=local_time
         )
+
+        if cli_args.word_of_the_day:
+            word_of_the_day_date = cli_args.word_of_the_day if isinstance(cli_args.word_of_the_day, datetime.date) else None
+
+            job_queue.run_once(
+                callback=word_of_the_day_job_handler,
+                when=0,
+                data=word_of_the_day_date,
+                job_kwargs={
+                    'misfire_grace_time': None
+                }
+            )
 
         main()
