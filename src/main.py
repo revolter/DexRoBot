@@ -334,8 +334,7 @@ async def message_handler(update: telegram.Update, context: telegram.ext.Context
     if user is not None:
         await create_or_update_user(bot, user)
 
-    # Most probably the message was sent via a bot.
-    if len(message.entities) > 0:
+    if message.via_bot is not None:
         return
 
     await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
@@ -666,7 +665,7 @@ def main() -> None:
 
     application.add_handler(telegram.ext.InlineQueryHandler(with_worker_limit(inline_query_handler), block=False))
 
-    application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT, with_worker_limit(message_handler), block=False))
+    application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT & ~telegram.ext.filters.COMMAND, with_worker_limit(message_handler), block=False))
     application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
 
     if cli_args.debug:
