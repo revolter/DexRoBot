@@ -53,6 +53,28 @@ async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: i
     )
 
 
+async def send_error_message(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    if update.callback_query is not None:
+        return
+
+    message = update.effective_message
+
+    if message is None:
+        return
+
+    message_id = message.message_id
+    chat_id = message.chat_id
+
+    try:
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text='A apărut o eroare. Încearcă din nou mai târziu.',
+            reply_to_message_id=message_id
+        )
+    except telegram.error.TelegramError:
+        pass
+
+
 async def send_subscription_update_message(bot: telegram.Bot, chat_id: int, text: str) -> None:
     try:
         await bot.send_message(

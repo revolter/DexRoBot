@@ -491,11 +491,14 @@ async def send_subscription_onboarding_message_if_needed(bot: telegram.Bot, user
 
     reply_markup = telegram.InlineKeyboardMarkup(get_subscription_onboarding_inline_keyboard_buttons())
 
-    await bot.send_message(
-        chat_id=chat_id,
-        text='Vrei să primești cuvântul zilei?',
-        reply_markup=reply_markup
-    )
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text='Vrei să primești cuvântul zilei?',
+            reply_markup=reply_markup
+        )
+    except telegram.error.TelegramError as error:
+        logger.error(f'Failed to send the subscription onboarding message: {error}')
 
 
 async def send_subscription_accepted_message_if_needed(bot: telegram.Bot, user: telegram.User, chat_id: int) -> None:
