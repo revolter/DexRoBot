@@ -689,13 +689,13 @@ def main() -> None:
     application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT & ~telegram.ext.filters.COMMAND, with_worker_limit(message_handler), block=False))
     application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
 
+    application.add_error_handler(error_handler)
+
     if cli_args.debug:
         logger.info('Started polling')
 
         application.run_polling()
     else:
-        application.add_error_handler(error_handler)
-
         if cli_args.server and not cli_args.polling:
             logger.info('Started webhook')
 
