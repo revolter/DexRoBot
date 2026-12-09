@@ -46,14 +46,17 @@ async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     if db_user is not None:
         prefix = 'New user:'
 
-        await bot.send_message(
-            chat_id=ADMIN_USER_ID,
-            text=(
-                f'{telegram_utils.escape_v2_markdown_text(prefix)} '
-                f'{db_user.get_markdown_description()}'
-            ),
-            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
-        )
+        try:
+            await bot.send_message(
+                chat_id=ADMIN_USER_ID,
+                text=(
+                    f'{telegram_utils.escape_v2_markdown_text(prefix)} '
+                    f'{db_user.get_markdown_description()}'
+                ),
+                parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
+            )
+        except telegram.error.TelegramError as error:
+            logger.error(f'Failed to send the new user message: {error}')
 
 
 async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
