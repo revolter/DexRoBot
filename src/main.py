@@ -46,14 +46,17 @@ async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
     if db_user is not None:
         prefix = 'New user:'
 
-        await bot.send_message(
-            chat_id=ADMIN_USER_ID,
-            text=(
-                f'{telegram_utils.escape_v2_markdown_text(prefix)} '
-                f'{db_user.get_markdown_description()}'
-            ),
-            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
-        )
+        try:
+            await bot.send_message(
+                chat_id=ADMIN_USER_ID,
+                text=(
+                    f'{telegram_utils.escape_v2_markdown_text(prefix)} '
+                    f'{db_user.get_markdown_description()}'
+                ),
+                parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
+            )
+        except telegram.error.TelegramError as error:
+            logger.error(f'Failed to send the new user message: {error}')
 
 
 async def start_command_handler(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
@@ -378,8 +381,8 @@ async def message_answer_handler(update: telegram.Update, context: telegram.ext.
     except telegram.error.BadRequest as error:
         if 'message is not modified' not in error.message.lower():
             raise
-    finally:
-        await callback_query.answer()
+
+    await callback_query.answer()
 
 
 async def handle_button_press(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, callback_query: telegram.CallbackQuery) -> None:
@@ -504,11 +507,14 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
                     text=subscription_update_message
                 )
 
-                await utils.send_subscription_accepted_message_if_needed(
-                    bot=bot,
-                    user=user,
-                    chat_id=chat_id
-                )
+                try:
+                    await utils.send_subscription_accepted_message_if_needed(
+                        bot=bot,
+                        user=user,
+                        chat_id=chat_id
+                    )
+                except telegram.error.TelegramError as error:
+                    logger.error(f'Failed to send the subscription accepted message: {error}')
     else:
         query: typing.Optional[str] = callback_data[constants.BUTTON_DATA_QUERY_KEY]
         offset = callback_data[constants.BUTTON_DATA_OFFSET_KEY]
@@ -641,6 +647,9 @@ async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAU
 
     logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
 
+    if isinstance(update, telegram.Update):
+        await telegram_utils.send_error_message(update, context)
+
 
 async def mark_user_as_blocked(bot: telegram.Bot, chat_id: int) -> None:
     db_user: database.User = database.User.get_or_none(database.User.telegram_id == chat_id)
@@ -689,13 +698,13 @@ def main() -> None:
     application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT & ~telegram.ext.filters.COMMAND, with_worker_limit(message_handler), block=False))
     application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
 
+    application.add_error_handler(error_handler)
+
     if cli_args.debug:
         logger.info('Started polling')
 
         application.run_polling()
     else:
-        application.add_error_handler(error_handler)
-
         if cli_args.server and not cli_args.polling:
             logger.info('Started webhook')
 

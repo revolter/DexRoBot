@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import logging
 import typing
 import urllib.parse
 
@@ -7,6 +8,9 @@ import telegram.ext
 import telegram.helpers
 
 import constants
+import utils
+
+logger = logging.getLogger(__name__)
 
 
 async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
@@ -50,12 +54,65 @@ async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: i
     )
 
 
+async def send_error_message(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    text = 'A apărut o eroare. Încearcă din nou mai târziu.'
+    callback_query = update.callback_query
+
+    if callback_query is not None:
+        try:
+            await callback_query.answer(
+                text=text,
+                show_alert=True
+            )
+        except telegram.error.TelegramError:
+            pass
+
+        return
+
+    inline_query = update.inline_query
+
+    if inline_query is not None:
+        try:
+            await inline_query.answer(
+                results=[],
+                cache_time=0,
+                button=telegram.InlineQueryResultsButton(
+                    text='A apărut o eroare',
+                    start_parameter=utils.base64_encode(inline_query.query)
+                )
+            )
+        except telegram.error.TelegramError:
+            pass
+
+        return
+
+    message = update.effective_message
+
+    if message is None:
+        return
+
+    message_id = message.message_id
+    chat_id = message.chat_id
+
+    try:
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            reply_to_message_id=message_id
+        )
+    except telegram.error.TelegramError:
+        pass
+
+
 async def send_subscription_update_message(bot: telegram.Bot, chat_id: int, text: str) -> None:
-    await bot.send_message(
-        chat_id=chat_id,
-        text=text,
-        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
-    )
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
+        )
+    except telegram.error.TelegramError as error:
+        logger.error(f'Failed to send the subscription update message: {error}')
 
 
 def escape_v2_markdown_text(text: str, entity_type: typing.Optional[str] = None) -> str:
