@@ -8,6 +8,7 @@ import telegram.ext
 import telegram.helpers
 
 import constants
+import utils
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,23 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
             await callback_query.answer(
                 text=text,
                 show_alert=True
+            )
+        except telegram.error.TelegramError:
+            pass
+
+        return
+
+    inline_query = update.inline_query
+
+    if inline_query is not None:
+        try:
+            await inline_query.answer(
+                results=[],
+                cache_time=0,
+                button=telegram.InlineQueryResultsButton(
+                    text='A apărut o eroare',
+                    start_parameter=utils.base64_encode(inline_query.query)
+                )
             )
         except telegram.error.TelegramError:
             pass
