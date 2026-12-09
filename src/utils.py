@@ -108,7 +108,7 @@ def replace_superscripts(root: lxml.html.HtmlElement, definition_url: str) -> No
 
 def get_word_link(word: str, bot_name: str) -> str:
     link = lxml.html.builder.A(word)
-    link.set('href', constants.BOT_START_URL_FORMAT.format(bot_name, base64_encode(word)))
+    link.set('href', constants.BOT_START_URL_FORMAT.format(bot_name, get_start_parameter(word)))
 
     return lxml.html.tostring(
         doc=link,
@@ -601,3 +601,26 @@ def base64_decode(string: str) -> str:
     string += '=' * padding
 
     return base64.urlsafe_b64decode(string).decode('utf-8')
+
+
+def get_start_parameter(query: str) -> str:
+    max_length = telegram.InlineQueryResultsButton.MAX_START_PARAMETER_LENGTH
+    parameter = base64_encode(query)
+
+    if len(parameter) <= max_length:
+        return parameter
+
+    prefix = constants.TRIMMED_QUERY_START_PARAMETER_PREFIX
+
+    # Every 3 bytes are encoded as 4 characters, so a multiple of 3 bytes is encoded without padding.
+    max_bytes = (max_length - len(prefix)) // 4 * 3
+    trimmed_query = query
+
+    while len(trimmed_query.encode()) > max_bytes or len(trimmed_query.encode()) % 3 != 0:
+        trimmed_query = trimmed_query[:-1]
+
+    return prefix + base64_encode(trimmed_query)
+
+
+def is_trimmed_query_start_parameter(parameter: str) -> bool:
+    return len(parameter) % 4 == 1 and parameter.startswith(constants.TRIMMED_QUERY_START_PARAMETER_PREFIX)

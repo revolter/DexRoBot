@@ -54,7 +54,7 @@ async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: i
     )
 
 
-async def send_error_message(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+async def send_error_message(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE, reply_to_message: typing.Optional[telegram.Message] = None) -> None:
     text = 'A apărut o eroare. Încearcă din nou mai târziu.'
     callback_query = update.callback_query
 
@@ -78,7 +78,7 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
                 cache_time=0,
                 button=telegram.InlineQueryResultsButton(
                     text='A apărut o eroare',
-                    start_parameter=utils.base64_encode(inline_query.query)
+                    start_parameter=utils.get_start_parameter(inline_query.query)
                 )
             )
         except telegram.error.TelegramError:
@@ -86,7 +86,7 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
 
         return
 
-    message = update.effective_message
+    message = reply_to_message or update.effective_message
 
     if message is None:
         return

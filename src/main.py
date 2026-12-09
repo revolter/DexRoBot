@@ -67,12 +67,15 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
 
     bot = context.bot
 
-    message_id = message.message_id
     chat_id = message.chat_id
     user = message.from_user
 
     args = context.args or []
     query = ' '.join(args)
+    is_query_trimmed = utils.is_trimmed_query_start_parameter(query)
+
+    if is_query_trimmed:
+        query = query[len(constants.TRIMMED_QUERY_START_PARAMETER_PREFIX):]
 
     try:
         query = utils.base64_decode(query)
@@ -83,33 +86,51 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
         await create_or_update_user(bot, user)
 
     if query:
-        await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
+        query_text = f'{query}…' if is_query_trimmed else query
+        query_message = await bot.send_message(chat_id, query_text)
+        message_id = query_message.message_id
 
-        links_toggle = False
-
-        (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
-
-        if len(definitions) == 0:
-            await telegram_utils.send_no_results_message(bot, chat_id, message_id, query)
-        else:
-            definition = definitions[offset]
-            reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
-
+        if is_query_trimmed:
             await bot.send_message(
                 chat_id=chat_id,
-                text=definition.html,
-                reply_markup=reply_markup,
-                parse_mode=telegram.constants.ParseMode.HTML,
-                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
+                text='Cuvântul este prea lung pentru a putea fi căutat rapid. Poți să-l scrii direct aici în chat.',
                 reply_to_message_id=message_id
             )
 
-            if user is not None:
-                await utils.send_subscription_onboarding_message_if_needed(
-                    bot=bot,
-                    user=user,
-                    chat_id=chat_id
+            return
+
+        try:
+            await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
+
+            links_toggle = False
+
+            (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
+
+            if len(definitions) == 0:
+                await telegram_utils.send_no_results_message(bot, chat_id, message_id, query)
+            else:
+                definition = definitions[offset]
+                reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
+
+                await bot.send_message(
+                    chat_id=chat_id,
+                    text=definition.html,
+                    reply_markup=reply_markup,
+                    parse_mode=telegram.constants.ParseMode.HTML,
+                    link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
+                    reply_to_message_id=message_id
                 )
+
+                if user is not None:
+                    await utils.send_subscription_onboarding_message_if_needed(
+                        bot=bot,
+                        user=user,
+                        chat_id=chat_id
+                    )
+        except Exception as error:
+            log_update_error(update, error)
+
+            await telegram_utils.send_error_message(update, context, query_message)
     else:
         reply_button = telegram.InlineKeyboardButton('Încearcă', switch_inline_query='cuvânt')
         reply_markup = telegram.InlineKeyboardMarkup([[reply_button]])
@@ -295,7 +316,7 @@ async def inline_query_handler(update: telegram.Update, context: telegram.ext.Co
 
     if definitions_count == 0:
         no_results_text = 'Niciun rezultat'
-        no_results_parameter = utils.base64_encode(query) if query is not None else ''
+        no_results_parameter = utils.get_start_parameter(query) if query is not None else ''
     else:
         definitions = definitions[:telegram.constants.InlineQueryLimit.RESULTS]
 
@@ -642,10 +663,14 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
         pass
 
 
-async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+def log_update_error(update: object, error: typing.Optional[Exception]) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
-    logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
+    logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{error}"')
+
+
+async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    log_update_error(update, context.error)
 
     if isinstance(update, telegram.Update):
         await telegram_utils.send_error_message(update, context)
