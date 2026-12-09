@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import logging
 import typing
 import urllib.parse
 
@@ -7,6 +8,8 @@ import telegram.ext
 import telegram.helpers
 
 import constants
+
+logger = logging.getLogger(__name__)
 
 
 async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_id: int) -> bool:
@@ -51,11 +54,14 @@ async def send_no_results_message(bot: telegram.Bot, chat_id: int, message_id: i
 
 
 async def send_subscription_update_message(bot: telegram.Bot, chat_id: int, text: str) -> None:
-    await bot.send_message(
-        chat_id=chat_id,
-        text=text,
-        parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
-    )
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            parse_mode=telegram.constants.ParseMode.MARKDOWN_V2
+        )
+    except telegram.error.TelegramError as error:
+        logger.error(f'Failed to send the subscription update message: {error}')
 
 
 def escape_v2_markdown_text(text: str, entity_type: typing.Optional[str] = None) -> str:
