@@ -642,10 +642,14 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
         pass
 
 
-async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+def log_update_error(update: object, error: typing.Optional[Exception]) -> None:
     update_str = update.to_dict() if isinstance(update, telegram.Update) else str(update)
 
-    logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{context.error}"')
+    logger.error(f'Update "{json.dumps(update_str, indent=4, ensure_ascii=False)}" caused error "{error}"')
+
+
+async def error_handler(update: object, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+    log_update_error(update, context.error)
 
     if isinstance(update, telegram.Update):
         await telegram_utils.send_error_message(update, context)
