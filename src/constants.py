@@ -28,6 +28,10 @@ DEX_AUTHOR_URL = 'https://dexonline.ro/utilizator'
 
 BOT_START_URL_FORMAT = 'https://telegram.me/{}?start={}'
 
+# Followed by a Base64 encoding without padding, whose length is a multiple of 4, so the total length
+# is one more than a multiple of 4, which the Base64 encoding without padding never produces.
+TRIMMED_QUERY_START_PARAMETER_PREFIX = '-'
+
 WORD_REGEX = regex.compile(r'(?P<word>[\p{L}\p{M}\p{N}]+)|(?P<other>\P{L}+)')
 WORD_OF_THE_DAY_DATE_REGEX = regex.compile(r'(?<=Cuvântul zilei )(?P<day>\d{1,2})\.(?P<month>\d{2})\.(?P<year>\d{4})')
 

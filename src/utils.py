@@ -604,4 +604,23 @@ def base64_decode(string: str) -> str:
 
 
 def get_start_parameter(query: str) -> str:
-    return base64_encode(query)
+    max_length = telegram.InlineQueryResultsButton.MAX_START_PARAMETER_LENGTH
+    parameter = base64_encode(query)
+
+    if len(parameter) <= max_length:
+        return parameter
+
+    prefix = constants.TRIMMED_QUERY_START_PARAMETER_PREFIX
+
+    # Every 3 bytes are encoded as 4 characters, so a multiple of 3 bytes is encoded without padding.
+    max_bytes = (max_length - len(prefix)) // 4 * 3
+    trimmed_query = query
+
+    while len(trimmed_query.encode()) > max_bytes or len(trimmed_query.encode()) % 3 != 0:
+        trimmed_query = trimmed_query[:-1]
+
+    return prefix + base64_encode(trimmed_query)
+
+
+def is_trimmed_query_start_parameter(parameter: str) -> bool:
+    return len(parameter) % 4 == 1 and parameter.startswith(constants.TRIMMED_QUERY_START_PARAMETER_PREFIX)

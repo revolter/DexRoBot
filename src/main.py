@@ -72,6 +72,10 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
 
     args = context.args or []
     query = ' '.join(args)
+    is_query_trimmed = utils.is_trimmed_query_start_parameter(query)
+
+    if is_query_trimmed:
+        query = query[len(constants.TRIMMED_QUERY_START_PARAMETER_PREFIX):]
 
     try:
         query = utils.base64_decode(query)
@@ -82,8 +86,18 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
         await create_or_update_user(bot, user)
 
     if query:
-        query_message = await bot.send_message(chat_id, query)
+        query_text = f'{query}…' if is_query_trimmed else query
+        query_message = await bot.send_message(chat_id, query_text)
         message_id = query_message.message_id
+
+        if is_query_trimmed:
+            await bot.send_message(
+                chat_id=chat_id,
+                text='Cuvântul este prea lung pentru a putea fi căutat rapid. Poți să-l scrii direct aici în chat.',
+                reply_to_message_id=message_id
+            )
+
+            return
 
         try:
             await bot.send_chat_action(chat_id, telegram.constants.ChatAction.TYPING)
