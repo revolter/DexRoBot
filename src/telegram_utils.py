@@ -78,7 +78,7 @@ async def send_error_message(update: telegram.Update, context: telegram.ext.Cont
                 cache_time=0,
                 button=telegram.InlineQueryResultsButton(
                     text='A apărut o eroare',
-                    start_parameter=utils.base64_encode(inline_query.query)
+                    start_parameter=utils.get_start_parameter(inline_query.query)
                 )
             )
         except telegram.error.TelegramError:

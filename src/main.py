@@ -302,7 +302,7 @@ async def inline_query_handler(update: telegram.Update, context: telegram.ext.Co
 
     if definitions_count == 0:
         no_results_text = 'Niciun rezultat'
-        no_results_parameter = utils.base64_encode(query) if query is not None else ''
+        no_results_parameter = utils.get_start_parameter(query) if query is not None else ''
     else:
         definitions = definitions[:telegram.constants.InlineQueryLimit.RESULTS]
 

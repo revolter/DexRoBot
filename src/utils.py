@@ -108,7 +108,7 @@ def replace_superscripts(root: lxml.html.HtmlElement, definition_url: str) -> No
 
 def get_word_link(word: str, bot_name: str) -> str:
     link = lxml.html.builder.A(word)
-    link.set('href', constants.BOT_START_URL_FORMAT.format(bot_name, base64_encode(word)))
+    link.set('href', constants.BOT_START_URL_FORMAT.format(bot_name, get_start_parameter(word)))
 
     return lxml.html.tostring(
         doc=link,
@@ -601,3 +601,7 @@ def base64_decode(string: str) -> str:
     string += '=' * padding
 
     return base64.urlsafe_b64decode(string).decode('utf-8')
+
+
+def get_start_parameter(query: str) -> str:
+    return base64_encode(query)
