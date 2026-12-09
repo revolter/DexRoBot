@@ -434,14 +434,11 @@ def get_definition_inline_keyboard_buttons(query: typing.Optional[str], definiti
             constants.BUTTON_DATA_LINKS_TOGGLE_KEY: links_toggle
         }
 
-        if offset == 0:
-            first_data = None
-        else:
-            first_data = {
-                constants.BUTTON_DATA_QUERY_KEY: query,
-                constants.BUTTON_DATA_OFFSET_KEY: 0,
-                constants.BUTTON_DATA_LINKS_TOGGLE_KEY: links_toggle
-            }
+        first_data = {
+            constants.BUTTON_DATA_QUERY_KEY: query,
+            constants.BUTTON_DATA_OFFSET_KEY: 0,
+            constants.BUTTON_DATA_LINKS_TOGGLE_KEY: links_toggle
+        }
 
         if is_last_page:
             next_offset = 0
@@ -453,7 +450,13 @@ def get_definition_inline_keyboard_buttons(query: typing.Optional[str], definiti
         }
 
         previous_button = telegram.InlineKeyboardButton(previous_text, callback_data=json.dumps(previous_data))
-        current_button = telegram.InlineKeyboardButton(current_text, callback_data=json.dumps(first_data))
+
+        if is_first_page:
+            # TODO: Use the `disabled` parameter when python-telegram-bot supports Bot API 10.3.
+            current_button = telegram.InlineKeyboardButton(current_text, api_kwargs={'disabled': {}})
+        else:
+            current_button = telegram.InlineKeyboardButton(current_text, callback_data=json.dumps(first_data))
+
         next_button = telegram.InlineKeyboardButton(next_text, callback_data=json.dumps(next_data))
 
         paging_buttons.append(previous_button)
