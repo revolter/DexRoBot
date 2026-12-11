@@ -48,34 +48,18 @@ cd /desired/location/path
 git clone https://github.com/revolter/DexRoBot.git
 cd DexRoBot
 
-curl https://pyenv.run | bash
-export PATH="$HOME/.pyenv/bin:$PATH"
-sudo apt update
-sudo apt install make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
-pyenv install 3.9.0
-pyenv global 3.9.0
-
-curl -sSL https://install.python-poetry.org | python -
-poetry shell
-poetry install
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+source .venv/bin/activate
 
 cd src
 cp config_sample.cfg config.cfg
 ```
 
-On Linux, you might need to install the development package of Python by
-running:
-
-```sh
-sudo apt install python3-dev
-```
-
-before trying to install the dependencies using `pipenv`.
-
 Then, edit the file named `config.cfg` inside the `src` folder with the correct
 values and run it using `./main.py --debug`.
 
-Use `exit` to close the virtual environment.
+Use `deactivate` to close the virtual environment.
 
 ## Deploy
 
@@ -85,7 +69,7 @@ You can easily deploy this to a cloud machine using
 ```
 cd /project/location/path
 
-poetry shell
+source .venv/bin/activate
 
 cp fabfile_sample.cfg fabfile.cfg
 ```
