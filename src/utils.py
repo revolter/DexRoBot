@@ -248,7 +248,6 @@ def get_inline_query_definition_result(definition: complete_definition.CompleteD
         title=definition.title,
         thumbnail_url=constants.DEX_THUMBNAIL_URL,
         url=definition.url,
-        hide_url=True,
         reply_markup=reply_markup,
         input_message_content=telegram.InputTextMessageContent(
             message_text=definition.html,
