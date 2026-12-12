@@ -9,7 +9,6 @@ import fabric
 import invocations.console
 import invoke
 
-import invoke_patch
 import src.constants
 
 
@@ -61,7 +60,6 @@ class GlobalConfig:
             )
 
 
-invoke_patch.fix_annotations()
 GlobalConfig.load()
 
 

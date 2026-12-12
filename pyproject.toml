@@ -7,9 +7,11 @@ requires-python = ">=3.10,<4"
 license = "GNU"
 dependencies = [
     "lxml",
-    "peewee",
+    # peewee-migrate 1.x, the last version that supports Python 3.10, fails with peewee 4
+    "peewee<4",
     "peewee-migrate",
     "python-telegram-bot[job-queue, rate-limiter, webhooks]",
+    "pytz",
     "regex",
     "requests",
     "requests-cache",
@@ -20,8 +22,10 @@ dependencies = [
 dev = [
     "fabric",
     "invocations",
-    # https://github.com/fabric/fabric/issues/2263#issuecomment-1532107759
-    "invoke<2.1.0",
+    "invoke",
     "mypy",
     "types-requests",
 ]
+
+[tool.uv]
+environments = ["python_version < '3.11'"]
