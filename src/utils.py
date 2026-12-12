@@ -141,7 +141,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
 
     definition_title: str
     definition_html_text = prefix
-    elements: collections.Iterator
+    elements: collections.abc.Iterator
 
     replace_superscripts(
         root=root,
