@@ -10,7 +10,7 @@ def migrate(migrator: peewee_migrate.Migrator, _database: peewee.Database, fake=
 
     subscription = peewee.IntegerField(default=0)
 
-    migrator.add_columns(
+    migrator.add_fields(
         model='user',
         subscription=subscription
     )
