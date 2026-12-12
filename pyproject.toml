@@ -11,6 +11,7 @@ dependencies = [
     "peewee<4",
     "peewee-migrate",
     "python-telegram-bot[job-queue, rate-limiter, webhooks]",
+    "pytz",
     "regex",
     "requests",
     "requests-cache",
