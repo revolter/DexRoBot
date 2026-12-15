@@ -615,10 +615,10 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
         except telegram.error.Forbidden:
             try:
                 await mark_user_as_blocked(context.bot, id)
-            except Exception:
-                pass
-        except Exception:
-            pass
+            except Exception as error:
+                logger.exception(f'Failed to mark the user {id} as blocked: {error}')
+        except Exception as error:
+            logger.exception(f'Failed to send the word of the day text to the user {id}: {error}')
 
         url = definition.image_url
 
@@ -647,10 +647,10 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
             except telegram.error.Forbidden:
                 try:
                     await mark_user_as_blocked(context.bot, id)
-                except Exception:
-                    pass
-            except Exception:
-                pass
+                except Exception as error:
+                    logger.exception(f'Failed to mark the user {id} as blocked: {error}')
+            except Exception as error:
+                logger.exception(f'Failed to send the word of the day image to the user {id}: {error}')
 
     sent_messages = len(users)
 
