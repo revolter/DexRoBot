@@ -27,6 +27,15 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
     return True
 
 
+def is_unsent_network_error(error: BaseException) -> bool:
+    if not isinstance(error, telegram.error.NetworkError):
+        return False
+
+    # Bad requests are rejected by Telegram and would fail the same way again,
+    # while timed out requests might have already been delivered.
+    return not isinstance(error, (telegram.error.BadRequest, telegram.error.TimedOut))
+
+
 def get_no_results_message(query: str) -> str:
     url = constants.DEX_SEARCH_URL_FORMAT.format(urllib.parse.quote(query))
     url_text = escape_v2_markdown_text_link(
