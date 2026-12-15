@@ -617,8 +617,12 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
                 await mark_user_as_blocked(context.bot, id)
             except Exception as error:
                 logger.exception(f'Failed to mark the user {id} as blocked: {error}')
+
+            continue
         except Exception as error:
             logger.exception(f'Failed to send the word of the day text to the user {id}: {error}')
+
+            continue
 
         url = definition.image_url
 
