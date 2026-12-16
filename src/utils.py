@@ -116,6 +116,40 @@ def get_word_link(word: str, bot_name: str) -> str:
     )
 
 
+def get_text_content(html_text: str) -> str:
+    # Wrapping it manually keeps the leading whitespace, which `create_parent=True` strips.
+    return lxml.html.fragment_fromstring(f'<div>{html_text}</div>').text_content()
+
+
+def get_linked_html(html_text: str, links_limit: int, bot_name: str) -> str:
+    text = get_text_content(html_text)
+
+    linked_html_text = ''
+    links_count = 0
+
+    for element in constants.WORD_REGEX.finditer(text):
+        word = element.group('word')
+        other = element.group('other')
+
+        if word is not None:
+            if links_count >= links_limit:
+                linked_html_text += constants.ELLIPSIS
+
+                break
+
+            linked_html_text += get_word_link(
+                word=html.escape(word),
+                bot_name=bot_name
+            )
+
+            links_count += 1
+
+        if other is not None:
+            linked_html_text += html.escape(other)
+
+    return linked_html_text
+
+
 def clean_html_element(element: lxml.html.HtmlElement) -> None:
     lxml.etree.strip_tags(element, '*')
 
@@ -127,7 +161,7 @@ def clean_html_element(element: lxml.html.HtmlElement) -> None:
     element.attrib.clear()
 
 
-def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definition_url: str, links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, prefix='', suffix='') -> parsed_definition.ParsedDefinition:
+def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definition_url: str, links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, prefix='', suffix='', linkable_suffix='') -> parsed_definition.ParsedDefinition:
     definition_index = raw_definition.get('index', 'N/A')
 
     footer = create_footer(
@@ -137,6 +171,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
 
     message_limit = get_message_limit(footer)
     links_limit = get_links_limit(footer, prefix, suffix)
+    suffix_text_content = get_text_content(f'{suffix}{linkable_suffix}')
     root = get_html(raw_definition)
 
     definition_title: str
@@ -189,7 +224,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_title += text_content
 
         if text_content:
-            is_over_message_limit = len(definition_text_content) + len(text_content) + len(suffix) > message_limit
+            is_over_message_limit = len(definition_text_content) + len(text_content) + len(suffix_text_content) > message_limit
             is_over_links_limit = links_toggle and links_count >= links_limit
 
             if is_over_message_limit or is_over_links_limit:
@@ -218,6 +253,15 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
 
     definition_html_text += f'{constants.DEFINITION_AND_FOOTER_SEPARATOR}{footer}'
     definition_html_text += suffix
+
+    if links_toggle:
+        definition_html_text += get_linked_html(
+            html_text=linkable_suffix,
+            links_limit=links_limit - links_count,
+            bot_name=bot_name
+        )
+    else:
+        definition_html_text += linkable_suffix
 
     if cli_args.debug:
         logger.info(f'Result: {definition_index}: {definition_html_text}')
@@ -354,7 +398,7 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
 
     definition_url = constants.DEX_WORD_OF_THE_DAY_URL_FORMAT.format(f'{year}/{month}/{day}')
     prefix = f'<b>Cuvântul zilei {day}.{month}.{year}:</b>\n\n'
-    suffix = f'\n\n<b>Cheia alegerii:</b> {reason}'
+    suffix = '\n\n<b>Cheia alegerii:</b> '
 
     parsed_definition_data = get_parsed_definition(
         raw_definition=raw_definition,
@@ -363,7 +407,8 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
         cli_args=cli_args,
         bot_name=bot_name,
         prefix=prefix,
-        suffix=suffix
+        suffix=suffix,
+        linkable_suffix=reason
     )
     inline_keyboard_buttons = get_subscription_notification_inline_keyboard_buttons(
         date=f'{year}/{month}/{day}',
