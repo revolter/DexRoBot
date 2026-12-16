@@ -7,6 +7,7 @@ import configparser
 import datetime
 import json
 import logging
+import os
 import sys
 import typing
 
@@ -22,6 +23,8 @@ import telegram_utils
 import utils
 
 custom_logger.configure_root_logger()
+
+os.environ['PTB_TIMEDELTA'] = '1'
 
 logger = logging.getLogger(__name__)
 
