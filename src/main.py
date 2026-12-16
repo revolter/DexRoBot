@@ -603,22 +603,39 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
     for user in users:
         id = user.telegram_id
 
+        def log_text_retry(retry_state: tenacity.RetryCallState) -> None:
+            error = retry_state.outcome.exception() if retry_state.outcome is not None else None
+
+            logger.error(f'Retrying to send the word of the day text to the user {id}: {error}')
+
         try:
-            await context.bot.send_message(
-                chat_id=id,
-                text=definition.html,
-                reply_markup=reply_markup,
-                parse_mode=telegram.constants.ParseMode.HTML,
-                link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
-                disable_notification=True
-            )
+            async for attempt in tenacity.AsyncRetrying(
+                retry=tenacity.retry_if_exception(telegram_utils.is_unsent_network_error),
+                wait=tenacity.wait_exponential(),
+                stop=tenacity.stop_after_attempt(3),
+                before_sleep=log_text_retry,
+                reraise=True
+            ):
+                with attempt:
+                    await context.bot.send_message(
+                        chat_id=id,
+                        text=definition.html,
+                        reply_markup=reply_markup,
+                        parse_mode=telegram.constants.ParseMode.HTML,
+                        link_preview_options=telegram.LinkPreviewOptions(is_disabled=True),
+                        disable_notification=True
+                    )
         except telegram.error.Forbidden:
             try:
                 await mark_user_as_blocked(context.bot, id)
-            except Exception:
-                pass
-        except Exception:
-            pass
+            except Exception as error:
+                logger.exception(f'Failed to mark the user {id} as blocked: {error}')
+
+            continue
+        except Exception as error:
+            logger.exception(f'Failed to send the word of the day text to the user {id}: {error}')
+
+            continue
 
         url = definition.image_url
 
@@ -647,10 +664,10 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
             except telegram.error.Forbidden:
                 try:
                     await mark_user_as_blocked(context.bot, id)
-                except Exception:
-                    pass
-            except Exception:
-                pass
+                except Exception as error:
+                    logger.exception(f'Failed to mark the user {id} as blocked: {error}')
+            except Exception as error:
+                logger.exception(f'Failed to send the word of the day image to the user {id}: {error}')
 
     sent_messages = len(users)
 
