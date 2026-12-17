@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import datetime
 import enum
 import logging
@@ -19,8 +20,8 @@ import telegram_utils
 logger = logging.getLogger(__name__)
 
 database = peewee.SqliteDatabase('dex.sqlite')
-
 database.connect()
+atexit.register(database.close)
 
 router = peewee_migrate.Router(database, migrate_table='migration', logger=logger)
 
