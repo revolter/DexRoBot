@@ -26,14 +26,10 @@ atexit.register(database.close)
 router = peewee_migrate.Router(database, migrate_table='migration', logger=logger)
 
 
-def get_current_datetime() -> str:
-    return datetime.datetime.now().strftime(constants.GENERIC_DATE_TIME_FORMAT)
-
-
 class BaseModel(database.Model):  # type: ignore
     rowid = playhouse.sqlite_ext.RowIDField()
 
-    created_at = peewee.DateTimeField(default=get_current_datetime)
+    created_at = peewee.DateTimeField(default=datetime.datetime.now)
     updated_at = peewee.DateTimeField()
 
 
@@ -83,7 +79,7 @@ class User(BaseModel):
         return date.strftime(constants.GENERIC_DATE_TIME_FORMAT)
 
     def get_updated_ago(self) -> str:
-        if self.updated_at == self.created_at:
+        if self.updated_at.replace(microsecond=0) == self.created_at.replace(microsecond=0):
             return '-'
 
         delta_seconds = round((datetime.datetime.now() - self.updated_at).total_seconds())
@@ -100,7 +96,7 @@ class User(BaseModel):
         )
 
     def save(self, force_insert=False, only=None) -> None:
-        self.updated_at = get_current_datetime()
+        self.updated_at = datetime.datetime.now()
 
         super().save(
             force_insert=force_insert,
@@ -149,7 +145,7 @@ class User(BaseModel):
             query = cls.select()
 
             if sorted_by_updated_at:
-                query = query.where(cls.created_at != cls.updated_at)
+                query = query.where(peewee.fn.datetime(cls.created_at) != peewee.fn.datetime(cls.updated_at))
 
             if include_only_subscribed:
                 query = query.where(cls.subscription == cls.Subscription.accepted.value)
