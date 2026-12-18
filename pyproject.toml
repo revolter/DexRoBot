@@ -7,8 +7,7 @@ requires-python = ">=3.15,<4"
 license = "GNU"
 dependencies = [
     "lxml",
-    # peewee-migrate 1.x, the last version that supports Python 3.10, fails with peewee 4
-    "peewee<4",
+    "peewee",
     "peewee-migrate",
     "python-telegram-bot[job-queue, rate-limiter, webhooks]",
     "pytz",
@@ -21,7 +20,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "fabric",
-    "invocations",
     "invoke",
     "mypy",
     "types-requests",
