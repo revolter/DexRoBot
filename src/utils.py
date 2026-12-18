@@ -98,6 +98,12 @@ def get_html(raw_definition: typing.Dict[str, typing.Any]) -> lxml.html.HtmlElem
 def replace_superscripts(root: lxml.html.HtmlElement, definition_url: str) -> None:
     for sup in root.findall('sup'):
         sup_text = sup.text_content()
+
+        if not sup_text.strip():
+            sup.drop_tag()
+
+            continue
+
         superscript_text = get_superscript(sup_text)
 
         if superscript_text:
