@@ -168,7 +168,7 @@ def clean_html_element(element: lxml.html.HtmlElement) -> None:
 
 
 def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definition_url: str, links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, prefix='', suffix='', linkable_suffix='') -> parsed_definition.ParsedDefinition:
-    definition_index = raw_definition.get('index', 'N/A')
+    definition_index = raw_definition['index']
 
     footer = create_footer(
         raw_definition=raw_definition,
@@ -248,10 +248,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_html_text += extra_text_content
             definition_text_content += extra_text_content
 
-    if cli_args.debug:
-        definition_title = f'{definition_index}: {definition_text}'
-    else:
-        definition_title = definition_text
+    definition_title = f'Definiția {definition_index + 1}: {definition_text}'
 
     definition_title = definition_title[:constants.MESSAGE_TITLE_LENGTH_LIMIT]
 
