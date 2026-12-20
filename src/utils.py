@@ -252,6 +252,8 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_html_text += extra_text_content
             definition_text_content += extra_text_content
 
+    definition_single_line_text = definition_text.replace('\n', ' ')
+
     definition_title: str
     definition_description: str
 
@@ -259,10 +261,10 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
         definition_word = definition_bold_text.strip().rstrip(',')
 
         definition_title = f'Definiția {definition_index + 1}: {definition_word}'
-        definition_description = definition_text[len(definition_bold_text):].strip()
+        definition_description = definition_single_line_text[len(definition_bold_text):].strip()
     else:
         definition_title = f'Definiția {definition_index + 1}'
-        definition_description = definition_text
+        definition_description = definition_single_line_text
 
     definition_html_text += f'{constants.DEFINITION_AND_FOOTER_SEPARATOR}{footer}'
     definition_html_text += suffix
