@@ -98,11 +98,17 @@ def get_html(raw_definition: typing.Dict[str, typing.Any]) -> lxml.html.HtmlElem
 def replace_superscripts(root: lxml.html.HtmlElement, definition_url: str) -> None:
     for sup in root.findall('sup'):
         sup_text = sup.text_content()
+
+        if not sup_text.strip():
+            sup.drop_tag()
+
+            continue
+
         superscript_text = get_superscript(sup_text)
 
         if superscript_text:
             sup.text = superscript_text
-        else:
+        elif not set(sup_text) <= constants.UNSUPPORTED_SUPERSCRIPT_CHARACTERS:
             logger.warning(f'Unsupported superscript "{sup_text}" in definition "{definition_url}"')
 
 
@@ -442,7 +448,10 @@ def get_superscript(text: str) -> typing.Optional[str]:
     superscript = ''
 
     for letter in text:
-        treated_letter = letter.lower().replace('[', '(').replace(']', ')')
+        treated_letter = letter.replace('[', '(').replace(']', ')')
+
+        if treated_letter not in constants.UNICODE_SUPERSCRIPTS:
+            treated_letter = treated_letter.lower()
 
         if treated_letter not in constants.UNICODE_SUPERSCRIPTS:
             return None

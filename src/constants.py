@@ -35,6 +35,9 @@ TRIMMED_QUERY_START_PARAMETER_PREFIX = '-'
 WORD_REGEX = regex.compile(r'(?P<word>[\p{L}\p{M}\p{N}]+)|(?P<other>\P{L}+)')
 WORD_OF_THE_DAY_DATE_REGEX = regex.compile(r'(?<=Cuvântul zilei )(?P<day>\d{1,2})\.(?P<month>\d{2})\.(?P<year>\d{4})')
 
+# Characters without a Unicode superscript equivalent, which are kept as they are.
+UNSUPPORTED_SUPERSCRIPT_CHARACTERS = {'*', '”', '®'}
+
 UNICODE_SUPERSCRIPTS = {
     # Source: https://www.fileformat.info/info/unicode/block/superscripts_and_subscripts/list.htm.
 
@@ -55,6 +58,9 @@ UNICODE_SUPERSCRIPTS = {
 
     '(': '⁽',
     ')': '⁾',
+
+    # Source: https://www.fileformat.info/info/unicode/char/2044/index.htm.
+    '/': '⁄',
 
     # Source: https://www.fileformat.info/info/unicode/category/Lm/list.htm.
 
