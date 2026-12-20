@@ -114,8 +114,6 @@ UNICODE_SUPERSCRIPTS = {
 ELLIPSIS = '…'
 DEFINITION_AND_FOOTER_SEPARATOR = '\n\n'
 
-MESSAGE_TITLE_LENGTH_LIMIT = 50
-
 # Telegram keeps only this many formatting entities (links, bold, italic, etc.) of a message and drops the rest.
 # Source: https://github.com/tdlib/td/blob/d18edaa2992e9caf2968d44b5fb8bec52ebd1e66/td/telegram/MessageEntity.cpp#L4831.
 MESSAGE_ENTITIES_LIMIT = 100
