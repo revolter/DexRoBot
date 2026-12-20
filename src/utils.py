@@ -196,10 +196,8 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
     if links_toggle:
         lxml.etree.strip_tags(root, '*')
 
-        text = root.text
-
-        definition_text = text
-        elements = constants.WORD_REGEX.finditer(text)
+        definition_text = root.text
+        elements = constants.WORD_REGEX.finditer(root.text)
     else:
         definition_text = ''
         elements = root.iterchildren()
