@@ -108,7 +108,7 @@ def replace_superscripts(root: lxml.html.HtmlElement, definition_url: str) -> No
 
         if superscript_text:
             sup.text = superscript_text
-        else:
+        elif not set(sup_text) <= constants.UNSUPPORTED_SUPERSCRIPT_CHARACTERS:
             logger.warning(f'Unsupported superscript "{sup_text}" in definition "{definition_url}"')
 
 
