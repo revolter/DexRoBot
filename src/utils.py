@@ -448,7 +448,10 @@ def get_superscript(text: str) -> typing.Optional[str]:
     superscript = ''
 
     for letter in text:
-        treated_letter = letter.lower().replace('[', '(').replace(']', ')')
+        treated_letter = letter.replace('[', '(').replace(']', ')')
+
+        if treated_letter not in constants.UNICODE_SUPERSCRIPTS:
+            treated_letter = treated_letter.lower()
 
         if treated_letter not in constants.UNICODE_SUPERSCRIPTS:
             return None
