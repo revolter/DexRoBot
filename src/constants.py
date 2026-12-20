@@ -56,6 +56,9 @@ UNICODE_SUPERSCRIPTS = {
     '(': '⁽',
     ')': '⁾',
 
+    # Source: https://www.fileformat.info/info/unicode/char/2044/index.htm.
+    '/': '⁄',
+
     # Source: https://www.fileformat.info/info/unicode/category/Lm/list.htm.
 
     'a': 'ᵃ',
