@@ -180,7 +180,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
     suffix_text_content = get_text_content(f'{suffix}{linkable_suffix}')
     root = get_html(raw_definition)
 
-    definition_title: str
+    definition_text: str
     definition_html_text = prefix
     elements: collections.abc.Iterator
 
@@ -194,10 +194,10 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
 
         text = root.text
 
-        definition_title = text
+        definition_text = text
         elements = constants.WORD_REGEX.finditer(text)
     else:
-        definition_title = ''
+        definition_text = ''
         elements = root.iterchildren()
 
     definition_text_content = ''
@@ -227,7 +227,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             text_content = element.text_content() + (element.tail or '')
             html_text = lxml.html.tostring(element).decode()
 
-            definition_title += text_content
+            definition_text += text_content
 
         if text_content:
             is_over_message_limit = len(definition_text_content) + len(text_content) + len(suffix_text_content) > message_limit
@@ -249,7 +249,9 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_text_content += extra_text_content
 
     if cli_args.debug:
-        definition_title = f'{definition_index}: {definition_title}'
+        definition_title = f'{definition_index}: {definition_text}'
+    else:
+        definition_title = definition_text
 
     definition_title = definition_title[:constants.MESSAGE_TITLE_LENGTH_LIMIT]
 
