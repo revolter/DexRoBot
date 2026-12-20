@@ -7,5 +7,6 @@ import dataclasses
 class ParsedDefinition:
     index: int
     title: str
+    description: str
     html: str
     url: str

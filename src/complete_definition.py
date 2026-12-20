@@ -9,6 +9,7 @@ import telegram
 @dataclasses.dataclass
 class CompleteDefinition:
     title: str
+    description: str
     html: str
     url: str
 

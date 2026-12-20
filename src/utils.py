@@ -189,6 +189,10 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
         definition_url=definition_url
     )
 
+    first_element = root[0] if len(root) else None
+    is_starting_with_word = first_element is not None and first_element.tag == 'b' and not (root.text or '').strip()
+    definition_bold_text = first_element.text_content() if is_starting_with_word else None
+
     if links_toggle:
         lxml.etree.strip_tags(root, '*')
 
@@ -248,13 +252,17 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
             definition_html_text += extra_text_content
             definition_text_content += extra_text_content
 
-    definition_title = f'Definiția {definition_index + 1}: {definition_text}'
+    definition_title: str
+    definition_description: str
 
-    definition_title = definition_title[:constants.MESSAGE_TITLE_LENGTH_LIMIT]
+    if definition_bold_text:
+        definition_word = definition_bold_text.strip().rstrip(',')
 
-    if len(definition_title) >= constants.MESSAGE_TITLE_LENGTH_LIMIT:
-        definition_title = definition_title[:- len(constants.ELLIPSIS)]
-        definition_title += constants.ELLIPSIS
+        definition_title = f'Definiția {definition_index + 1}: {definition_word}'
+        definition_description = definition_text[len(definition_bold_text):].strip()
+    else:
+        definition_title = f'Definiția {definition_index + 1}'
+        definition_description = definition_text
 
     definition_html_text += f'{constants.DEFINITION_AND_FOOTER_SEPARATOR}{footer}'
     definition_html_text += suffix
@@ -274,6 +282,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
     return parsed_definition.ParsedDefinition(
         index=definition_index,
         title=definition_title,
+        description=definition_description,
         html=definition_html_text,
         url=definition_url
     )
@@ -282,6 +291,7 @@ def get_parsed_definition(raw_definition: typing.Dict[str, typing.Any], definiti
 def get_complete_definition(definition: parsed_definition.ParsedDefinition, inline_keyboard_buttons: typing.List[typing.List[telegram.InlineKeyboardButton]]) -> complete_definition.CompleteDefinition:
     return complete_definition.CompleteDefinition(
         title=definition.title,
+        description=definition.description,
         html=definition.html,
         url=definition.url,
 
@@ -295,6 +305,7 @@ def get_inline_query_definition_result(definition: complete_definition.CompleteD
     return telegram.InlineQueryResultArticle(
         id=str(uuid.uuid4()),
         title=definition.title,
+        description=definition.description,
         thumbnail_url=constants.DEX_THUMBNAIL_URL,
         url=definition.url,
         reply_markup=reply_markup,
