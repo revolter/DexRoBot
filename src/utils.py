@@ -409,6 +409,7 @@ def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: boo
     image_author = raw_record['imageAuthor']
 
     raw_definition = raw_record['definition']
+    raw_definition['index'] = 0
 
     day = f'{raw_day:0>2}'
 
