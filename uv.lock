@@ -328,6 +328,7 @@ name = "dexrobot"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "lxml" },
     { name = "peewee" },
     { name = "peewee-migrate" },
@@ -349,6 +350,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx" },
     { name = "lxml" },
     { name = "peewee" },
     { name = "peewee-migrate" },
