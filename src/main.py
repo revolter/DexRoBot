@@ -11,9 +11,11 @@ import os
 import sys
 import typing
 
+import httpx
 import pytz
 import requests_cache
 import telegram.ext
+import telegram.request
 import tenacity
 
 import constants
@@ -826,7 +828,14 @@ if __name__ == '__main__':
     application = (
         telegram.ext.Application.builder()
         .token(BOT_TOKEN)
-        .connection_pool_size(8)
+        .request(telegram.request.HTTPXRequest(
+            httpx_kwargs={
+                'transport': httpx.AsyncHTTPTransport(
+                    limits=httpx.Limits(max_connections=8),
+                    retries=3
+                )
+            }
+        ))
         .rate_limiter(telegram.ext.AIORateLimiter())
         .post_init(post_init)
         .build()
