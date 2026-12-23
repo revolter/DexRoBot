@@ -756,9 +756,9 @@ def main() -> None:
     application.add_handler(telegram.ext.CommandHandler('start', with_chat_lock(start_command_handler), block=False))
     application.add_handler(telegram.ext.CommandHandler('subscribe', with_chat_lock(subscribe_command_handler), block=False))
 
-    application.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
-    application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
-    application.add_handler(telegram.ext.CommandHandler('clear', clear_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('logs', with_chat_lock(logs_command_handler), block=False))
+    application.add_handler(telegram.ext.CommandHandler('users', with_chat_lock(users_command_handler), block=False))
+    application.add_handler(telegram.ext.CommandHandler('clear', with_chat_lock(clear_command_handler), block=False))
 
     application.add_handler(telegram.ext.InlineQueryHandler(inline_query_handler, block=False))
 
