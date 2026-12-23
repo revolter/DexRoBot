@@ -10,6 +10,7 @@ import logging
 import os
 import sys
 import typing
+import weakref
 
 import httpx
 import pytz
@@ -40,6 +41,7 @@ ADMIN_USER_ID: int
 application: telegram.ext.Application
 
 worker_semaphore: asyncio.Semaphore
+chat_locks: weakref.WeakValueDictionary[int, asyncio.Lock] = weakref.WeakValueDictionary()
 
 
 async def create_or_update_user(bot: telegram.Bot, user: telegram.User) -> None:
@@ -314,7 +316,7 @@ async def inline_query_handler(update: telegram.Update, context: telegram.ext.Co
 
     links_toggle = False
 
-    (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
+    (definitions, offset) = await run_in_worker(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
     definitions_count = len(definitions)
 
@@ -373,7 +375,7 @@ async def message_handler(update: telegram.Update, context: telegram.ext.Context
 
     links_toggle = False
 
-    (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
+    (definitions, offset) = await run_in_worker(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
     if len(definitions) == 0:
         await telegram_utils.send_no_results_message(bot, chat_id, message_id, query or '')
@@ -486,7 +488,7 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
 
             if is_toggling_links:
                 is_active = db_user.subscription != database.User.Subscription.revoked.value
-                definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
+                definition = await run_in_worker(utils.get_word_of_the_day_definition,
                     date=wotd_date,
                     links_toggle=links_toggle,
                     cli_args=cli_args,
@@ -547,7 +549,7 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
         query: typing.Optional[str] = callback_data[constants.BUTTON_DATA_QUERY_KEY]
         offset = callback_data[constants.BUTTON_DATA_OFFSET_KEY]
 
-        (definitions, _offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
+        (definitions, _offset) = await run_in_worker(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
         definition = definitions[offset]
         reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
 
@@ -717,12 +719,25 @@ async def mark_user_as_blocked(bot: telegram.Bot, chat_id: int) -> None:
         )
 
 
-def with_worker_limit(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
-    async def limited_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
-        async with worker_semaphore:
+def with_chat_lock(callback: typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]) -> typing.Callable[[telegram.Update, telegram.ext.ContextTypes.DEFAULT_TYPE], typing.Awaitable[None]]:
+    async def locked_callback(update: telegram.Update, context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
+        chat = update.effective_chat
+
+        if chat is None:
+            return
+
+        # The lock is removed automatically once no message uses it anymore.
+        chat_lock = chat_locks.setdefault(chat.id, asyncio.Lock())
+
+        async with chat_lock:
             await callback(update, context)
 
-    return limited_callback
+    return locked_callback
+
+
+async def run_in_worker[**P, T](function: typing.Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+    async with worker_semaphore:
+        return await asyncio.to_thread(function, *args, **kwargs)
 
 
 async def post_init(application: telegram.ext.Application) -> None:
@@ -745,10 +760,10 @@ def main() -> None:
     application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
     application.add_handler(telegram.ext.CommandHandler('clear', clear_command_handler))
 
-    application.add_handler(telegram.ext.InlineQueryHandler(with_worker_limit(inline_query_handler), block=False))
+    application.add_handler(telegram.ext.InlineQueryHandler(inline_query_handler, block=False))
 
-    application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT & ~telegram.ext.filters.COMMAND, with_worker_limit(message_handler), block=False))
-    application.add_handler(telegram.ext.CallbackQueryHandler(with_worker_limit(message_answer_handler), block=False))
+    application.add_handler(telegram.ext.MessageHandler(telegram.ext.filters.TEXT & ~telegram.ext.filters.COMMAND, with_chat_lock(message_handler), block=False))
+    application.add_handler(telegram.ext.CallbackQueryHandler(message_answer_handler, block=False))
 
     application.add_error_handler(error_handler)
 
