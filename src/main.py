@@ -113,7 +113,7 @@ async def start_command_handler(update: telegram.Update, context: telegram.ext.C
 
             links_toggle = False
 
-            (definitions, offset) = await asyncio.to_thread(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
+            (definitions, offset) = await run_in_worker(utils.get_query_definitions, update, query, links_toggle, cli_args, BOT_NAME)
 
             if len(definitions) == 0:
                 await telegram_utils.send_no_results_message(bot, chat_id, message_id, query)
@@ -753,8 +753,8 @@ async def post_init(application: telegram.ext.Application) -> None:
 
 
 def main() -> None:
-    application.add_handler(telegram.ext.CommandHandler('start', start_command_handler))
-    application.add_handler(telegram.ext.CommandHandler('subscribe', subscribe_command_handler))
+    application.add_handler(telegram.ext.CommandHandler('start', with_chat_lock(start_command_handler), block=False))
+    application.add_handler(telegram.ext.CommandHandler('subscribe', with_chat_lock(subscribe_command_handler), block=False))
 
     application.add_handler(telegram.ext.CommandHandler('logs', logs_command_handler))
     application.add_handler(telegram.ext.CommandHandler('users', users_command_handler))
