@@ -50,11 +50,7 @@ class User(BaseModel):
         if self.telegram_username is None:
             username = telegram_utils.escape_v2_markdown_text('-')
         else:
-            escaped_username = telegram_utils.escape_v2_markdown_text(
-                text=f'@{self.telegram_username}',
-                entity_type=telegram.MessageEntity.CODE
-            )
-            username = f'`{escaped_username}`'
+            username = telegram_utils.escape_v2_markdown_text(f'@{self.telegram_username}')
 
         user_id = telegram_utils.escape_v2_markdown_text_link(
             text=str(self.telegram_id),
