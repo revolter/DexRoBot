@@ -128,6 +128,8 @@ NEXT_OVERLAP_PAGE_ICON = '↩'
 LINKS_TOGGLE_ON_TEXT = '⛓️‍💥 Ascunde linkurile'
 LINKS_TOGGLE_OFF_TEXT = '🔗 Arată linkurile'
 
+INLINE_RESULTS_BUTTON_TEXT = '📖 Toate definițiile'
+
 BUTTON_DATA_QUERY_KEY = 'q'
 BUTTON_DATA_OFFSET_KEY = 'o'
 BUTTON_DATA_DATE_KEY = 'd'
