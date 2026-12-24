@@ -20,7 +20,7 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
         return False
 
     if user.id != admin_user_id:
-        await bot.send_message(message.chat_id, 'You are not allowed to use this command')
+        await bot.send_message(message.chat_id, 'Nu ai permisiunea să folosești această comandă')
 
         return False
 
@@ -44,7 +44,7 @@ def get_no_results_message(query: str) -> str:
     )
 
     first_phrase = f'Niciun rezultat găsit pentru "{query}".'
-    second_phrase = 'Incearcă o căutare in tot textul definițiilor'
+    second_phrase = 'Încearcă o căutare în tot textul definițiilor'
 
     return (
         f'{escape_v2_markdown_text(first_phrase)} '

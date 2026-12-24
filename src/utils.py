@@ -534,10 +534,11 @@ def get_definition_inline_keyboard_buttons(query: typing.Optional[str], definiti
     }
 
     links_toggle_text = constants.LINKS_TOGGLE_ON_TEXT if links_toggle else constants.LINKS_TOGGLE_OFF_TEXT
-
     links_toggle_button = telegram.InlineKeyboardButton(links_toggle_text, callback_data=json.dumps(links_toggle_data))
-
     links_toggle_buttons.append(links_toggle_button)
+
+    inline_results_button = telegram.InlineKeyboardButton(constants.INLINE_RESULTS_BUTTON_TEXT, switch_inline_query_current_chat=query or '')
+    links_toggle_buttons.append(inline_results_button)
 
     if len(paging_buttons) > 0:
         buttons.append(paging_buttons)
