@@ -44,7 +44,7 @@ def get_no_results_message(query: str) -> str:
     )
 
     first_phrase = f'Niciun rezultat găsit pentru "{query}".'
-    second_phrase = 'Incearcă o căutare in tot textul definițiilor'
+    second_phrase = 'Încearcă o căutare în tot textul definițiilor'
 
     return (
         f'{escape_v2_markdown_text(first_phrase)} '
