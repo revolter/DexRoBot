@@ -572,6 +572,14 @@ async def handle_button_press(update: telegram.Update, context: telegram.ext.Con
             )
 
 
+async def sleep_while_running(seconds: float) -> None:
+    loop = asyncio.get_running_loop()
+    end_time = loop.time() + seconds
+
+    while application.running and (remaining_seconds := end_time - loop.time()) > 0:
+        await asyncio.sleep(min(remaining_seconds, 1))
+
+
 async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     date: typing.Optional[str] = None
     job = context.job
@@ -583,11 +591,16 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
 
     try:
         async for attempt in tenacity.AsyncRetrying(
+            sleep=sleep_while_running,
             wait=tenacity.wait_exponential(multiplier=retry_time_unit, max=60 * retry_time_unit),
             stop=tenacity.stop_after_delay(4 * 60 * retry_time_unit),
             before_sleep=tenacity.before_sleep_log(logger, logging.ERROR),
             reraise=True
         ):
+            # Stopping the bot waits for this job to finish.
+            if not application.running:
+                return
+
             with attempt:
                 definition = await asyncio.to_thread(utils.get_word_of_the_day_definition,
                     date=date,
