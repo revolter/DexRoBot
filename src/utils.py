@@ -363,7 +363,7 @@ def get_query_definitions(update: telegram.Update, query: typing.Optional[str], 
         offset = int(offset_string)
 
         if offset < definitions_count:
-            raw_definitions = raw_definitions[offset + 1:]
+            raw_definitions = raw_definitions[offset:]
 
     for raw_definition in raw_definitions:
         definition_url = create_definition_url(
