@@ -20,7 +20,7 @@ async def check_admin(bot: telegram.Bot, message: telegram.Message, admin_user_i
         return False
 
     if user.id != admin_user_id:
-        await bot.send_message(message.chat_id, 'You are not allowed to use this command')
+        await bot.send_message(message.chat_id, 'Nu ai permisiunea să folosești această comandă')
 
         return False
 
