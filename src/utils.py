@@ -36,6 +36,15 @@ def get_raw_response(api_url: str) -> typing.Dict[str, typing.Any]:
     return api_request.json()
 
 
+def get_image(url: str) -> bytes:
+    with requests_cache.disabled():
+        response = requests.get(url, timeout=10)
+
+    response.raise_for_status()
+
+    return response.content
+
+
 def create_definition_url(raw_definition: typing.Dict[str, typing.Any], url: str) -> str:
     id = raw_definition['id']
     url_escaped = url.replace(' ', '')
