@@ -400,11 +400,13 @@ def get_query_definitions(update: telegram.Update, query: typing.Optional[str], 
 def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, with_stop=False) -> complete_definition.CompleteDefinition:
     if date is not None:
         api_url = constants.DEX_SPECIFIC_WORD_OF_THE_DAY_URL_FORMAT.format(date)
+        raw_response = get_raw_response(api_url)
     else:
         timestamp = int(time.time())
         api_url = constants.DEX_TODAY_WORD_OF_THE_DAY_URL_FORMAT.format(timestamp)
 
-    raw_response = get_raw_response(api_url)
+        with requests_cache.disabled():
+            raw_response = get_raw_response(api_url)
 
     raw_day = raw_response['day']
     month = raw_response['month']
