@@ -27,13 +27,23 @@ logger = logging.getLogger(__name__)
 
 
 def get_raw_response(api_url: str) -> typing.Dict[str, typing.Any]:
-    api_request = requests.get(api_url, timeout=10)
-    api_final_url = api_request.url
+    response = requests.get(api_url, timeout=10)
 
-    if not api_final_url.endswith(constants.DEX_API_JSON_PATH):
-        api_request = requests.get(f'{api_final_url}{constants.DEX_API_JSON_PATH}', timeout=10)
+    try:
+        return response.json()
+    except requests.exceptions.JSONDecodeError:
+        logger.warning(f'The response for "{api_url}" is not JSON, final URL: "{response.url}"')
 
-    return api_request.json()
+        raise
+
+
+def get_image(url: str) -> bytes:
+    with requests_cache.disabled():
+        response = requests.get(url, timeout=10)
+
+    response.raise_for_status()
+
+    return response.content
 
 
 def create_definition_url(raw_definition: typing.Dict[str, typing.Any], url: str) -> str:
@@ -391,11 +401,13 @@ def get_query_definitions(update: telegram.Update, query: typing.Optional[str], 
 def get_word_of_the_day_definition(date: typing.Optional[str], links_toggle: bool, cli_args: argparse.Namespace, bot_name: str, with_stop=False) -> complete_definition.CompleteDefinition:
     if date is not None:
         api_url = constants.DEX_SPECIFIC_WORD_OF_THE_DAY_URL_FORMAT.format(date)
+        raw_response = get_raw_response(api_url)
     else:
         timestamp = int(time.time())
         api_url = constants.DEX_TODAY_WORD_OF_THE_DAY_URL_FORMAT.format(timestamp)
 
-    raw_response = get_raw_response(api_url)
+        with requests_cache.disabled():
+            raw_response = get_raw_response(api_url)
 
     raw_day = raw_response['day']
     month = raw_response['month']

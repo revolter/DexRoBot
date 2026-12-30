@@ -580,6 +580,26 @@ async def sleep_while_running(seconds: float) -> None:
         await asyncio.sleep(min(remaining_seconds, 1))
 
 
+async def get_word_of_the_day_image(url: typing.Optional[str]) -> typing.Optional[bytes]:
+    if url is None:
+        return None
+
+    try:
+        async for attempt in tenacity.AsyncRetrying(
+            sleep=sleep_while_running,
+            wait=tenacity.wait_exponential(),
+            stop=tenacity.stop_after_attempt(5),
+            before_sleep=tenacity.before_sleep_log(logger, logging.ERROR),
+            reraise=True
+        ):
+            with attempt:
+                return await asyncio.to_thread(utils.get_image, url)
+    except Exception as error:
+        logger.exception(f'Failed to download the word of the day image: {error}')
+
+    return None
+
+
 async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT_TYPE) -> None:
     date: typing.Optional[str] = None
     job = context.job
@@ -618,6 +638,10 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
         )
 
         return
+
+    url = definition.image_url
+    image = await get_word_of_the_day_image(url)
+    image_file_id: typing.Optional[str] = None
 
     reply_markup = telegram.InlineKeyboardMarkup(definition.inline_keyboard_buttons)
     users = database.User.select().where(database.User.subscription == database.User.Subscription.accepted.value)
@@ -659,30 +683,34 @@ async def word_of_the_day_job_handler(context: telegram.ext.ContextTypes.DEFAULT
 
             continue
 
-        url = definition.image_url
-
-        if url is not None:
+        if url is not None and image is not None:
             caption = f'© imagine {definition.image_author}'
 
             try:
                 if url.endswith('gif'):
-                    await context.bot.send_animation(
+                    message = await context.bot.send_animation(
                         chat_id=id,
-                        animation=url,
+                        animation=image_file_id or image,
+                        filename=os.path.basename(url),
                         caption=caption,
                         disable_notification=True,
                         read_timeout=20,
                         write_timeout=None
                     )
+
+                    if message.animation is not None:
+                        image_file_id = message.animation.file_id
                 else:
-                    await context.bot.send_photo(
+                    message = await context.bot.send_photo(
                         chat_id=id,
-                        photo=url,
+                        photo=image_file_id or image,
                         caption=caption,
                         disable_notification=True,
                         read_timeout=20,
                         write_timeout=None
                     )
+
+                    image_file_id = max(message.photo, key=lambda photo_size: photo_size.width * photo_size.height).file_id
             except telegram.error.Forbidden:
                 try:
                     await mark_user_as_blocked(context.bot, id)
