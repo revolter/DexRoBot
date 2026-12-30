@@ -27,13 +27,14 @@ logger = logging.getLogger(__name__)
 
 
 def get_raw_response(api_url: str) -> typing.Dict[str, typing.Any]:
-    api_request = requests.get(api_url, timeout=10)
-    api_final_url = api_request.url
+    response = requests.get(api_url, timeout=10)
 
-    if not api_final_url.endswith(constants.DEX_API_JSON_PATH):
-        api_request = requests.get(f'{api_final_url}{constants.DEX_API_JSON_PATH}', timeout=10)
+    try:
+        return response.json()
+    except requests.exceptions.JSONDecodeError:
+        logger.warning(f'The response for "{api_url}" is not JSON, final URL: "{response.url}"')
 
-    return api_request.json()
+        raise
 
 
 def get_image(url: str) -> bytes:
